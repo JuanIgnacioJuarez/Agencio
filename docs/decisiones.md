@@ -45,6 +45,19 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **El dueño ve el uso de IA** (`GET /uso-ia`); el vendedor no.
 - **Pendiente (semana 4):** prompt caching. Hoy el system prompt es más corto que el mínimo cacheable, así que no aplica todavía.
 
+## Carga rápida (paso 6, semana 2)
+
+- **Devuelve un borrador**, igual que las descripciones: `POST /vehiculos/carga-rapida` no guarda nada. El usuario completa lo que falta y guarda con `POST /vehiculos`, así los permisos se aplican en un solo lugar.
+- **Un vehículo por texto.** Varios vehículos en un mismo mensaje quedan para más adelante.
+- **Salida estructurada + validación en código.** El esquema JSON garantiza tipos y valores de los enums. Los rangos y las reglas entre campos los revisa el backend: un dato imposible se descarta con una advertencia, en vez de rechazar toda la carga.
+- **Si el texto no lo dice, queda vacío.** El modelo no completa con lo "típico". La respuesta lista los `faltantes` obligatorios y los `otros_datos` útiles (por ejemplo, "único dueño"), que después sirven para la descripción.
+- **Sin costo:** la carga rápida la usan también los vendedores. El dueño lo completa en el formulario.
+- **Moneda:** "$" solo se toma como pesos. Si el texto no dice la moneda, queda vacía con una advertencia.
+- **Sucursal sugerida:** la del vendedor; para el dueño, la única si la agencia tiene una sola.
+- **20 casos de prueba** en `backend/evals/` con su script de tasa de acierto. Los ejemplos del prompt no pueden repetirse en los casos (un test lo verifica).
+- **Límite de la API: 16 campos con unión de tipos** (los que admiten null) por esquema. Por eso los campos de texto devuelven `""` en vez de null y `tipo_vehiculo` es obligatorio. Un test controla el límite.
+- **Primera medición (5/12/2026, Haiku 5.5, esfuerzo low):** 19/20 casos y 303/304 campos correctos. Unos 3.000 tokens de entrada y 190 de salida por llamada, USD 0,0004 cada una. El único error fue "Tiptronic", que el modelo pasó a transmisión automática en vez de dejarlo en la versión.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2. La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

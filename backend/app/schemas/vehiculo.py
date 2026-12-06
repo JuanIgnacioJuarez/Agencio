@@ -152,3 +152,30 @@ class VehiculoDueno(VehiculoVendedor):
 
     costo: Decimal | None
     moneda_costo: Moneda | None
+
+
+class BorradorVehiculo(BaseModel):
+    """Campos que la carga rápida pudo completar. Lo que falta queda en null.
+
+    Sin costo: la carga rápida también la usan los vendedores (el dueño lo completa en
+    el formulario antes de guardar).
+    """
+
+    sucursal_id: uuid.UUID | None
+    origen: Origen | None
+    tipo_vehiculo: TipoVehiculo | None
+    marca: str | None
+    modelo: str | None
+    version: str | None
+    anio: int | None
+    kilometraje: int | None
+    combustible: Combustible | None
+    transmision: Transmision | None
+    carroceria: Carroceria | None
+    cilindrada: int | None
+    color: Color | None
+    color_detalle: str | None
+    precio: Decimal | None
+    moneda_precio: Moneda | None
+    recibe_permuta: bool | None
+    patente: str | None

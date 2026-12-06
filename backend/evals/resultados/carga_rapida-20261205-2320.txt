@@ -1,0 +1,27 @@
+Carga rápida — claude-haiku-5-5 — 2026-12-05 23:20
+Casos correctos: 19/20 (95%)
+Campos correctos: 303/304 (99.7%)
+Tokens: 59239 entrada, 3721 salida — USD 0.0078 — 37.1 s
+
+Errores por campo: version 1
+
+✓ corolla-basico
+✓ amarok-permuta
+✓ gol-trend-gnc
+✓ moto-fz
+✓ hilux-consignacion
+✗ 208-no-permuta: version: esperado 'Feline 1.6 Tiptronic', vino 'Feline 1.6'
+✓ ka-patente
+✓ scooter-pcx
+✓ toro-0km-sin-precio
+✓ onix-inyeccion
+✓ ranger-lucas-verdes
+✓ kangoo-utilitario
+✓ etios-60k
+✓ tornado-permuta
+✓ renegade-compra
+✓ cactus-bordo
+✓ gol-minimo
+✓ corolla-cross-hibrido
+✓ motomel-pesos
+✓ stepway-sin-moneda

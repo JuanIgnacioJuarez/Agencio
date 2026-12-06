@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     # Modelo chico y económico para tareas simples (docs, "El asistente Agencio").
     modelo_descripciones: str = "claude-haiku-5-5"
+    modelo_carga_rapida: str = "claude-haiku-5-5"
 
     @model_validator(mode="after")
     def _secreto_propio_fuera_de_local(self) -> "Settings":

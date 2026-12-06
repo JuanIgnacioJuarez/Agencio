@@ -7,15 +7,17 @@ from typing import Annotated
 
 import anthropic
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DB, Dueno, UsuarioActual
 from app.api.vehiculos import obtener_vehiculo
+from app.ia.carga_rapida import extraer_vehiculo
 from app.ia.cliente import get_cliente_ia
 from app.ia.descripciones import generar_descripcion
 from app.ia.llamada import ErrorIA
-from app.models import UsoIA
+from app.models import Sucursal, UsoIA, Usuario
+from app.schemas.vehiculo import BorradorVehiculo, VehiculoCrear
 
 router = APIRouter(tags=["asistente Agencio"])
 
@@ -28,6 +30,13 @@ class DescripcionGenerada(BaseModel):
     descripcion: str
 
 
+def _error_http(error: ErrorIA) -> HTTPException:
+    # 502: la IA respondió algo que no sirve. 503: la IA no está disponible.
+    if error.disponible:
+        return HTTPException(status.HTTP_502_BAD_GATEWAY, error.mensaje)
+    return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, error.mensaje)
+
+
 @router.post("/vehiculos/{vehiculo_id}/descripcion", response_model=DescripcionGenerada)
 def generar(
     vehiculo_id: uuid.UUID, db: DB, usuario: UsuarioActual, cliente: ClienteIA
@@ -36,11 +45,59 @@ def generar(
     try:
         resultado = generar_descripcion(cliente=cliente, db=db, usuario=usuario, vehiculo=vehiculo)
     except ErrorIA as error:
-        codigo = (
-            status.HTTP_502_BAD_GATEWAY if error.disponible else status.HTTP_503_SERVICE_UNAVAILABLE
-        )
-        raise HTTPException(codigo, error.mensaje) from error
+        raise _error_http(error) from error
     return DescripcionGenerada(descripcion=resultado.texto)
+
+
+# --- Carga rápida ----------------------------------------------------------------------
+
+
+class TextoCargaRapida(BaseModel):
+    texto: str = Field(min_length=3, max_length=1000)
+
+
+class CargaRapida(BaseModel):
+    """Borrador para revisar y completar. Para guardarlo, POST /vehiculos."""
+
+    vehiculo: BorradorVehiculo
+    faltantes: list[str]  # campos obligatorios que el texto no dijo
+    advertencias: list[str]  # datos descartados o dudosos
+    otros_datos: list[str]  # info útil sin campo propio (sirve para la descripción)
+
+
+# Lo que hay que completar antes de guardar (recibe_permuta tiene valor por defecto).
+OBLIGATORIOS = [n for n, c in VehiculoCrear.model_fields.items() if c.is_required()]
+
+
+def _sucursal_sugerida(db: DB, usuario: Usuario) -> uuid.UUID | None:
+    """La del vendedor; para el dueño, la única si la agencia tiene una sola."""
+    if usuario.sucursal_id:
+        return usuario.sucursal_id
+    ids = db.scalars(select(Sucursal.id).limit(2)).all()
+    return ids[0] if len(ids) == 1 else None
+
+
+@router.post("/vehiculos/carga-rapida", response_model=CargaRapida)
+def carga_rapida(
+    datos: TextoCargaRapida, db: DB, usuario: UsuarioActual, cliente: ClienteIA
+) -> CargaRapida:
+    """Convierte un texto libre en un borrador de vehículo. No guarda nada."""
+    try:
+        revision = extraer_vehiculo(cliente=cliente, db=db, usuario=usuario, texto=datos.texto)
+    except ErrorIA as error:
+        raise _error_http(error) from error
+
+    borrador = BorradorVehiculo(sucursal_id=_sucursal_sugerida(db, usuario), **revision.campos)
+    valores = borrador.model_dump()
+    faltantes = [campo for campo in OBLIGATORIOS if valores.get(campo) is None]
+    if borrador.tipo_vehiculo == "moto" and borrador.cilindrada is None:
+        faltantes.append("cilindrada")
+    return CargaRapida(
+        vehiculo=borrador,
+        faltantes=faltantes,
+        advertencias=revision.advertencias,
+        otros_datos=revision.otros_datos,
+    )
 
 
 # --- Uso de IA (solo el dueño) ------------------------------------------------------

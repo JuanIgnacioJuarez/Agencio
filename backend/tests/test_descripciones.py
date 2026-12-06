@@ -6,62 +6,23 @@ se prueba a mano (ver README).
 """
 
 from decimal import Decimal
-from types import SimpleNamespace
 
 import anthropic
 import httpx2
 import pytest
 from sqlalchemy import text
 
-from app.ia.cliente import get_cliente_ia
 from app.ia.costos import costo_usd
-from app.main import app
 from tests.conftest import Cuenta, json_vehiculo
+from tests.ia_falsa import ClienteFalso, usando
 
 TEXTO = "Toyota Corolla XEI 2019 con 80.000 km, nafta y caja automática."
 
 
-class ClienteFalso:
-    """Imita anthropic.Anthropic().messages.create y guarda lo que se le mandó."""
-
-    def __init__(self, stop_reason="end_turn", texto=TEXTO, error: Exception | None = None):
-        self.pedidos: list[dict] = []
-        self.messages = self
-        self._stop_reason = stop_reason
-        self._texto = texto
-        self._error = error
-
-    def create(self, **pedido):
-        self.pedidos.append(pedido)
-        if self._error:
-            raise self._error
-        return SimpleNamespace(
-            content=[
-                SimpleNamespace(type="thinking", thinking=""),
-                SimpleNamespace(type="text", text=self._texto),
-            ],
-            stop_reason=self._stop_reason,
-            usage=SimpleNamespace(
-                input_tokens=420,
-                output_tokens=180,
-                cache_creation_input_tokens=0,
-                cache_read_input_tokens=0,
-            ),
-            _request_id="req_prueba",
-        )
-
-
 @pytest.fixture
 def ia():
-    falso = ClienteFalso()
-    app.dependency_overrides[get_cliente_ia] = lambda: falso
-    yield falso
-    app.dependency_overrides.pop(get_cliente_ia, None)
-
-
-def usar_cliente(cliente_ia):
-    app.dependency_overrides[get_cliente_ia] = lambda: cliente_ia
-    return cliente_ia
+    with usando(ClienteFalso(TEXTO)) as falso:
+        yield falso
 
 
 @pytest.fixture
@@ -187,42 +148,31 @@ def test_cada_agencia_ve_solo_su_uso(cliente, cuenta_a, cuenta_b, vehiculo, ia):
 
 
 def test_un_rechazo_devuelve_error_pero_queda_registrado(cliente, cuenta_a, vehiculo):
-    usar_cliente(ClienteFalso(stop_reason="refusal", texto=""))
-    try:
+    with usando(ClienteFalso("", stop_reason="refusal")):
         respuesta = generar(cliente, cuenta_a.headers, vehiculo["id"])
-        assert respuesta.status_code == 502
-        resumen = cliente.get("/uso-ia", headers=cuenta_a.headers).json()
-        assert resumen["llamadas"] == 1  # los tokens se cobran igual
-        assert resumen["ultimas"][0]["stop_reason"] == "refusal"
-    finally:
-        app.dependency_overrides.pop(get_cliente_ia, None)
+    assert respuesta.status_code == 502
+    resumen = cliente.get("/uso-ia", headers=cuenta_a.headers).json()
+    assert resumen["llamadas"] == 1  # los tokens se cobran igual
+    assert resumen["ultimas"][0]["stop_reason"] == "refusal"
 
 
 def test_una_respuesta_cortada_no_se_devuelve(cliente, cuenta_a, vehiculo):
-    usar_cliente(ClienteFalso(stop_reason="max_tokens"))
-    try:
+    with usando(ClienteFalso(TEXTO, stop_reason="max_tokens")):
         assert generar(cliente, cuenta_a.headers, vehiculo["id"]).status_code == 502
-    finally:
-        app.dependency_overrides.pop(get_cliente_ia, None)
 
 
 def test_si_la_api_no_responde_es_503(cliente, cuenta_a, vehiculo):
     pedido = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-    usar_cliente(ClienteFalso(error=anthropic.APIConnectionError(request=pedido)))
-    try:
+    with usando(ClienteFalso("", error=anthropic.APIConnectionError(request=pedido))):
         respuesta = generar(cliente, cuenta_a.headers, vehiculo["id"])
-        assert respuesta.status_code == 503
-        assert "No se pudo conectar" in respuesta.json()["detail"]
-    finally:
-        app.dependency_overrides.pop(get_cliente_ia, None)
+    assert respuesta.status_code == 503
+    assert "No se pudo conectar" in respuesta.json()["detail"]
 
 
 def test_sin_credenciales_de_ia_es_503_y_no_500(cliente, cuenta_a, vehiculo):
     # Es lo que lanza el SDK cuando no encuentra ninguna credencial.
-    usar_cliente(ClienteFalso(error=TypeError("Could not resolve authentication method")))
-    try:
+    error = TypeError("Could not resolve authentication method")
+    with usando(ClienteFalso("", error=error)):
         respuesta = generar(cliente, cuenta_a.headers, vehiculo["id"])
-        assert respuesta.status_code == 503
-        assert "no está configurado" in respuesta.json()["detail"]
-    finally:
-        app.dependency_overrides.pop(get_cliente_ia, None)
+    assert respuesta.status_code == 503
+    assert "no está configurado" in respuesta.json()["detail"]
