@@ -25,10 +25,19 @@ cp .env.example .env
 createdb agencio && createdb agencio_test
 uv sync
 uv run alembic upgrade head
+MIGRATIONS_DATABASE_URL=postgresql+psycopg://localhost:5432/agencio_test uv run alembic upgrade head
+# Una sola vez: habilitar el login del rol de la app (la migración lo crea sin contraseña)
+psql -d postgres -c "ALTER ROLE agencio_app LOGIN PASSWORD 'agencio_local'"
 uv run fastapi dev app/main.py     # http://localhost:8000/docs
 uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
+
+### Base de datos y aislamiento por agencia
+
+- La API se conecta como `agencio_app`: no es dueño de las tablas, no es superusuario y no puede saltarse Row-Level Security.
+- Las migraciones corren con el dueño de las tablas (`MIGRATIONS_DATABASE_URL`).
+- Cada transacción fija `app.agencia_id` (`fijar_agencia` en `app/db/session.py`) y las políticas solo dejan ver y escribir filas de esa agencia. Sin agencia fijada no se ve nada.
 
 ## Frontend
 

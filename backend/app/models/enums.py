@@ -1,0 +1,117 @@
+"""Valores permitidos de los campos (docs: "Valores de los campos").
+
+En la base se guardan sin tildes ni espacios; el frontend muestra las etiquetas.
+"""
+
+from enum import StrEnum
+
+from sqlalchemy import Enum as SAEnum
+
+
+def pg_enum(enum_cls: type[StrEnum], nombre: str) -> SAEnum:
+    """Tipo ENUM nativo de PostgreSQL que guarda el valor (no el nombre del miembro)."""
+    return SAEnum(
+        enum_cls,
+        name=nombre,
+        values_callable=lambda e: [m.value for m in e],
+        validate_strings=True,
+    )
+
+
+class EstadoSuscripcion(StrEnum):
+    PRUEBA = "prueba"
+    ACTIVA = "activa"
+    EN_GRACIA = "en_gracia"
+    SOLO_LECTURA = "solo_lectura"
+    CANCELADA = "cancelada"
+
+
+class Rol(StrEnum):
+    DUENO = "dueno"
+    VENDEDOR = "vendedor"
+
+
+class Origen(StrEnum):
+    COMPRA = "compra"
+    PERMUTA = "permuta"
+    CONSIGNACION = "consignacion"
+
+
+class TipoVehiculo(StrEnum):
+    AUTO = "auto"
+    MOTO = "moto"
+
+
+class Combustible(StrEnum):
+    NAFTA = "nafta"
+    DIESEL = "diesel"
+    GNC = "gnc"
+    HIBRIDO = "hibrido"
+    ELECTRICO = "electrico"
+
+
+class Transmision(StrEnum):
+    MANUAL = "manual"
+    AUTOMATICA = "automatica"
+
+
+class Carroceria(StrEnum):
+    # Autos
+    COUPE = "coupe"
+    SEDAN = "sedan"
+    HATCHBACK = "hatchback"
+    SUV = "suv"
+    CAMIONETA = "camioneta"
+    UTILITARIO = "utilitario"
+    # Motos
+    CALLE = "calle"
+    SCOOTER = "scooter"
+    ENDURO = "enduro"
+    DEPORTIVA = "deportiva"
+    CUSTOM = "custom"
+
+
+CARROCERIAS_AUTO = (
+    Carroceria.COUPE,
+    Carroceria.SEDAN,
+    Carroceria.HATCHBACK,
+    Carroceria.SUV,
+    Carroceria.CAMIONETA,
+    Carroceria.UTILITARIO,
+)
+CARROCERIAS_MOTO = (
+    Carroceria.CALLE,
+    Carroceria.SCOOTER,
+    Carroceria.ENDURO,
+    Carroceria.DEPORTIVA,
+    Carroceria.CUSTOM,
+)
+
+
+class Color(StrEnum):
+    BLANCO = "blanco"
+    NEGRO = "negro"
+    GRIS = "gris"
+    PLATA = "plata"
+    ROJO = "rojo"
+    AZUL = "azul"
+    VERDE = "verde"
+    BEIGE = "beige"
+    MARRON = "marron"
+    AMARILLO = "amarillo"
+    NARANJA = "naranja"
+    BORDO = "bordo"
+    OTRO = "otro"
+
+
+class Moneda(StrEnum):
+    ARS = "ARS"
+    USD = "USD"
+
+
+class EstadoVehiculo(StrEnum):
+    DISPONIBLE = "disponible"
+    SENADO = "senado"
+    VENDIDO = "vendido"
+    EN_PREPARACION = "en_preparacion"
+    RETIRADO = "retirado"
