@@ -1,0 +1,194 @@
+"""Aislamiento entre agencias con Row-Level Security.
+
+Requisito no negociable del proyecto: una agencia nunca ve ni modifica datos de otra.
+Todos estos tests se conectan con el rol de la app, igual que la API.
+"""
+
+import uuid
+
+import pytest
+from sqlalchemy import create_engine, delete, func, select, update
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import get_settings
+from app.db.session import fijar_agencia
+from app.models import Agencia, Sucursal, Usuario, Vehiculo
+from app.models.enums import Rol
+from tests.conftest import DatosAgencia, datos_vehiculo
+
+# Modelo -> columna que indica la agencia dueña de la fila.
+TABLAS = {
+    Agencia: Agencia.id,
+    Sucursal: Sucursal.agencia_id,
+    Usuario: Usuario.agencia_id,
+    Vehiculo: Vehiculo.agencia_id,
+}
+MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
+
+
+def contar(sesion: Session, modelo) -> int:
+    return sesion.scalar(select(func.count()).select_from(modelo))
+
+
+# --- Lectura -----------------------------------------------------------------
+
+
+@MODELOS
+def test_sin_agencia_fijada_no_se_ve_ninguna_fila(sesion, agencia_a, agencia_b, modelo):
+    assert contar(sesion, modelo) == 0
+
+
+@MODELOS
+def test_cada_agencia_ve_solo_sus_filas(sesion, agencia_a, agencia_b, modelo):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    agencias_visibles = set(sesion.scalars(select(TABLAS[modelo])))
+    assert agencias_visibles == {agencia_a.agencia_id}
+
+
+def test_no_se_puede_leer_por_id_una_fila_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    assert sesion.get(Vehiculo, agencia_b.vehiculo_id) is None
+    assert sesion.get(Agencia, agencia_b.agencia_id) is None
+
+
+def test_la_agencia_se_mantiene_despues_de_un_commit(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    assert contar(sesion, Vehiculo) == 1
+    sesion.commit()  # la próxima consulta abre otra transacción
+    assert contar(sesion, Vehiculo) == 1
+
+
+def test_la_agencia_no_queda_pegada_en_una_conexion_reutilizada(agencia_a):
+    """Una conexión que vuelve al pool no puede arrastrar la agencia del request anterior."""
+    engine = create_engine(get_settings().database_url, pool_size=1, max_overflow=0)
+    Sesiones = sessionmaker(bind=engine)
+    try:
+        with Sesiones() as primera:
+            fijar_agencia(primera, agencia_a.agencia_id)
+            assert contar(primera, Vehiculo) == 1
+            primera.commit()
+        with Sesiones() as segunda:  # misma conexión física, sin agencia fijada
+            assert contar(segunda, Vehiculo) == 0
+    finally:
+        engine.dispose()
+
+
+# --- Escritura ---------------------------------------------------------------
+
+
+def test_no_se_puede_crear_una_sucursal_en_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(Sucursal(agencia_id=agencia_b.agencia_id, nombre="Intrusa", direccion="x"))
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.flush()
+
+
+def test_no_se_puede_crear_un_vehiculo_en_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(Vehiculo(**datos_vehiculo(agencia_b.agencia_id, agencia_b.sucursal_id)))
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.flush()
+
+
+def test_no_se_puede_crear_un_usuario_en_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Usuario(
+            agencia_id=agencia_b.agencia_id,
+            nombre="Intruso",
+            email="intruso@ejemplo.com",
+            password_hash="x",
+            rol=Rol.DUENO,
+        )
+    )
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.flush()
+
+
+def test_no_se_puede_crear_otra_agencia_desde_una_sesion_ajena(sesion, agencia_a):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(Agencia(id=uuid.uuid4(), nombre="Otra", slug="otra", email="otra@ejemplo.com"))
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.flush()
+
+
+def test_sin_agencia_fijada_no_se_puede_insertar(sesion):
+    agencia_id = uuid.uuid4()
+    sesion.add(Agencia(id=agencia_id, nombre="X", slug="x", email="x@ejemplo.com"))
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.flush()
+
+
+@MODELOS
+def test_no_se_pueden_modificar_filas_de_otra_agencia(sesion, agencia_a, agencia_b, modelo):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    columna = TABLAS[modelo]
+    resultado = sesion.execute(
+        update(modelo).where(columna == agencia_b.agencia_id).values(actualizado_en=func.now())
+    )
+    assert resultado.rowcount == 0
+
+
+@MODELOS
+def test_no_se_pueden_borrar_filas_de_otra_agencia(sesion, agencia_a, agencia_b, modelo):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    resultado = sesion.execute(delete(modelo).where(TABLAS[modelo] == agencia_b.agencia_id))
+    assert resultado.rowcount == 0
+    sesion.commit()
+
+    fijar_agencia(sesion, agencia_b.agencia_id)
+    assert contar(sesion, modelo) == 1
+
+
+def test_no_se_puede_pasar_una_fila_propia_a_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    with pytest.raises(DBAPIError, match="row-level security"):
+        sesion.execute(
+            update(Usuario)
+            .where(Usuario.id == agencia_a.usuario_id)
+            .values(agencia_id=agencia_b.agencia_id)
+        )
+
+
+# --- Integridad entre agencias -----------------------------------------------
+
+
+def test_un_vehiculo_no_puede_usar_la_sucursal_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(Vehiculo(**datos_vehiculo(agencia_a.agencia_id, agencia_b.sucursal_id)))
+    with pytest.raises(IntegrityError, match="fk_vehiculo_sucursal_misma_agencia"):
+        sesion.flush()
+
+
+def test_un_usuario_no_puede_usar_la_sucursal_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Usuario(
+            agencia_id=agencia_a.agencia_id,
+            sucursal_id=agencia_b.sucursal_id,
+            nombre="Vendedor",
+            email="vendedor@ejemplo.com",
+            password_hash="x",
+            rol=Rol.VENDEDOR,
+        )
+    )
+    with pytest.raises(IntegrityError, match="fk_usuario_sucursal_misma_agencia"):
+        sesion.flush()
+
+
+def test_el_email_de_usuario_es_unico_en_toda_la_plataforma(
+    sesion, agencia_a: DatosAgencia, agencia_b: DatosAgencia
+):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Usuario(
+            agencia_id=agencia_a.agencia_id,
+            nombre="Copia",
+            email="DUENO@motos-lujan.com",  # el email del dueño de la agencia B, en mayúsculas
+            password_hash="x",
+            rol=Rol.DUENO,
+        )
+    )
+    with pytest.raises(IntegrityError, match="uq_usuario_email"):
+        sesion.flush()
