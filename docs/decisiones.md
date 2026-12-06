@@ -23,7 +23,18 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 
 6b. **Dos roles de base:** la API usa `agencio_app` (sin privilegios, sujeto a RLS); las migraciones usan el dueño de las tablas. Las tablas tienen `FORCE ROW LEVEL SECURITY`.
 6c. **Sin agencia fijada no se ve nada:** la función `app_agencia_actual()` devuelve NULL si la sesión no fijó `app.agencia_id`, y la base falla cerrada.
-6d. **Login y panel público** (que necesitan leer antes de saber la agencia) usarán funciones `SECURITY DEFINER` acotadas, en los pasos donde se construyan. El alta de agencia no lo necesita: el backend genera el id y fija la agencia antes de insertar.
+6d. **Login y panel público** (que necesitan leer antes de saber la agencia) usan funciones `SECURITY DEFINER` acotadas. El alta de agencia no lo necesita: el backend genera el id y fija la agencia antes de insertar.
+6e. **Login:** la función `auth_buscar_usuario(email)` es de un rol aparte, `agencio_auth`, que solo puede leer las columnas de login de `usuario` mediante una política propia. No depende de que el dueño de las tablas sea superusuario, así funciona igual en Render.
+6f. **Sesión con JWT** (HS256, 12 h) que solo lleva usuario y agencia. Rol y estado activo se leen de la base en cada request: desactivar un vendedor corta su acceso al instante. Sin refresh tokens por ahora.
+6g. **Contraseñas con Argon2id** (pwdlib). El login tarda lo mismo exista o no el email, y responde el mismo error.
+
+## Vehículos (paso 4)
+
+- El vendedor nunca recibe `costo` ni `moneda_costo`; si intenta cargarlos o cambiarlos, 403.
+- A mano solo se pone `disponible` o `en_preparacion`. `senado` y `vendido` los ponen las operaciones; `retirado`, el archivado (solo dueño).
+- Un vehículo señado, vendido o retirado no se edita.
+- La sucursal no se cambia en la edición: se hará con un traslado que queda registrado en MovimientoVehículo.
+- Pendiente cuando existan esas tablas: registrar CambioPrecio, notificar al dueño (costo pendiente y cambio de precio de un vendedor) y el borrado real sin señas, presupuestos ni ventas.
 
 ## Hoja de ruta
 

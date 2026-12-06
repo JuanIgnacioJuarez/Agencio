@@ -141,3 +141,106 @@ def agencia_a() -> DatosAgencia:
 @pytest.fixture
 def agencia_b() -> DatosAgencia:
     return crear_agencia("Motos Lujan")
+
+
+# --- API ---------------------------------------------------------------------
+
+
+@dataclass
+class Cuenta:
+    """Una agencia dada de alta por la API, con su dueño logueado."""
+
+    slug: str
+    headers: dict[str, str]
+    sucursal_id: str
+
+
+@pytest.fixture
+def cliente():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as c:
+        yield c
+
+
+def alta_agencia(cliente, slug: str) -> Cuenta:
+    respuesta = cliente.post(
+        "/auth/registro",
+        json={
+            "agencia_nombre": f"Agencia {slug}",
+            "slug": slug,
+            "agencia_email": f"contacto@{slug}.com",
+            "sucursal_nombre": "Centro",
+            "sucursal_direccion": "San Martín 1234",
+            "dueno_nombre": "Dueño",
+            "dueno_email": f"dueno@{slug}.com",
+            "dueno_password": "clave-del-dueno",
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    headers = {"Authorization": f"Bearer {respuesta.json()['access_token']}"}
+    sucursal_id = cliente.get("/sucursales", headers=headers).json()[0]["id"]
+    return Cuenta(slug=slug, headers=headers, sucursal_id=sucursal_id)
+
+
+def login(cliente, email: str, password: str) -> dict[str, str]:
+    respuesta = cliente.post("/auth/login", json={"email": email, "password": password})
+    assert respuesta.status_code == 200, respuesta.text
+    return {"Authorization": f"Bearer {respuesta.json()['access_token']}"}
+
+
+@pytest.fixture
+def cuenta_a(cliente) -> Cuenta:
+    return alta_agencia(cliente, "autos-maipu")
+
+
+@pytest.fixture
+def cuenta_b(cliente) -> Cuenta:
+    return alta_agencia(cliente, "motos-lujan")
+
+
+@pytest.fixture
+def vendedor_a(cliente, cuenta_a: Cuenta) -> dict[str, str]:
+    """Headers de un vendedor de la agencia A que ya cambió su contraseña inicial."""
+    respuesta = cliente.post(
+        "/usuarios",
+        headers=cuenta_a.headers,
+        json={
+            "nombre": "Vendedor",
+            "email": "vendedor@autos-maipu.com",
+            "sucursal_id": cuenta_a.sucursal_id,
+            "password_inicial": "clave-inicial",
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    headers = login(cliente, "vendedor@autos-maipu.com", "clave-inicial")
+    cambio = cliente.post(
+        "/auth/cambiar-password",
+        headers=headers,
+        json={"password_actual": "clave-inicial", "password_nueva": "clave-propia"},
+    )
+    assert cambio.status_code == 204, cambio.text
+    return headers
+
+
+def json_vehiculo(sucursal_id: str, **cambios) -> dict:
+    datos = {
+        "sucursal_id": sucursal_id,
+        "origen": "compra",
+        "tipo_vehiculo": "auto",
+        "marca": "Toyota",
+        "modelo": "Corolla",
+        "version": "XEI 1.8",
+        "anio": 2019,
+        "kilometraje": 80000,
+        "combustible": "nafta",
+        "transmision": "automatica",
+        "carroceria": "sedan",
+        "color": "gris",
+        "precio": "18500",
+        "moneda_precio": "USD",
+    }
+    datos.update(cambios)
+    return datos

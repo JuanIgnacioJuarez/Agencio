@@ -38,6 +38,24 @@ uv run ruff check . && uv run ruff format .
 - Las migraciones corren con el dueño de las tablas (`MIGRATIONS_DATABASE_URL`).
 - Cada transacción fija `app.agencia_id` (`fijar_agencia` en `app/db/session.py`) y las políticas solo dejan ver y escribir filas de esa agencia. Sin agencia fijada no se ve nada.
 
+### API (v1 hasta ahora)
+
+Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize** con el token del login).
+
+| Endpoint | Quién | Qué hace |
+|---|---|---|
+| `POST /auth/registro` | público | Alta de agencia + primera sucursal + dueño; devuelve la sesión |
+| `POST /auth/login` | público | Email y contraseña → token de sesión (JWT, 12 h) |
+| `GET /auth/yo` · `POST /auth/cambiar-password` | logueado | Datos propios · cambio de contraseña |
+| `GET /sucursales` | todos | Sucursales de la agencia |
+| `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
+| `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
+| `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
+
+- El login busca al usuario con la función `auth_buscar_usuario`, que corre como el rol acotado `agencio_auth`: es la única forma de leer un usuario sin tener la agencia fijada.
+- El token solo lleva usuario y agencia. El rol y si el usuario sigue activo se leen de la base en cada request.
+- Un vendedor nuevo tiene que cambiar la contraseña inicial antes de poder operar.
+
 ### Tests
 
 - Corren contra `agencio_test` (nunca contra otra base: `tests/conftest.py` lo verifica), la migran sola y la vacían entre tests.
