@@ -36,6 +36,15 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - La sucursal no se cambia en la edición: se hará con un traslado que queda registrado en MovimientoVehículo.
 - Pendiente cuando existan esas tablas: registrar CambioPrecio, notificar al dueño (costo pendiente y cambio de precio de un vendedor) y el borrado real sin señas, presupuestos ni ventas.
 
+## IA (paso 5)
+
+- **Descripciones con Claude Haiku 5.5** (`claude-haiku-5-5`), esfuerzo `low`, `max_tokens` 2000. Devuelven un borrador: no se guardan solas; el usuario lo revisa y lo guarda con `PATCH /vehiculos/{id}`.
+- **Registro de uso por llamada** en la tabla `uso_ia` (con RLS): tokens de entrada, salida y caché, costo en USD, latencia, `stop_reason` y `request_id`. Sin contenido.
+- **Se registra también lo que no sirve** (rechazo o corte por `max_tokens`): esos tokens se cobran igual.
+- **Solo datos públicos al modelo** y escapados dentro de `<vehiculo>`, para que un campo cargado por el usuario no pueda inyectar instrucciones cerrando la etiqueta.
+- **El dueño ve el uso de IA** (`GET /uso-ia`); el vendedor no.
+- **Pendiente (semana 4):** prompt caching. Hoy el system prompt es más corto que el mínimo cacheable, así que no aplica todavía.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2. La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

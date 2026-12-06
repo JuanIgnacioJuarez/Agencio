@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import auth, equipo, vehiculos
+from app.api import auth, equipo, ia, vehiculos
 from app.db.session import get_db
 
 app = FastAPI(title="Agencio API", version="0.1.0")
@@ -12,6 +12,7 @@ app = FastAPI(title="Agencio API", version="0.1.0")
 app.include_router(auth.router)
 app.include_router(equipo.router)
 app.include_router(vehiculos.router)
+app.include_router(ia.router)
 
 
 @app.get("/health", tags=["sistema"])

@@ -46,7 +46,7 @@ def _sin_permiso_de_costo() -> HTTPException:
     return HTTPException(status.HTTP_403_FORBIDDEN, "Solo el dueño puede cargar o ver el costo")
 
 
-def _obtener(db: DB, vehiculo_id: uuid.UUID) -> Vehiculo:
+def obtener_vehiculo(db: DB, vehiculo_id: uuid.UUID) -> Vehiculo:
     vehiculo = db.get(Vehiculo, vehiculo_id)  # con RLS, uno de otra agencia no existe
     if vehiculo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Vehículo no encontrado")
@@ -82,7 +82,7 @@ def listar(
 
 @router.get("/{vehiculo_id}", response_model=VehiculoDueno | VehiculoVendedor)
 def ver(vehiculo_id: uuid.UUID, db: DB, usuario: UsuarioActual):
-    return para(usuario, _obtener(db, vehiculo_id))
+    return para(usuario, obtener_vehiculo(db, vehiculo_id))
 
 
 @router.post(
@@ -114,7 +114,7 @@ def editar(vehiculo_id: uuid.UUID, datos: VehiculoEditar, db: DB, usuario: Usuar
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"Estos campos no pueden quedar vacíos: {vacios}"
         )
 
-    vehiculo = _obtener(db, vehiculo_id)
+    vehiculo = obtener_vehiculo(db, vehiculo_id)
     if vehiculo.estado not in ESTADOS_EDITABLES:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -141,7 +141,7 @@ def editar(vehiculo_id: uuid.UUID, datos: VehiculoEditar, db: DB, usuario: Usuar
 @router.delete("/{vehiculo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def archivar(vehiculo_id: uuid.UUID, db: DB, _: Dueno) -> None:
     """Archiva el vehículo (pasa a retirado). El borrado real llega con señas y ventas."""
-    vehiculo = _obtener(db, vehiculo_id)
+    vehiculo = obtener_vehiculo(db, vehiculo_id)
     if vehiculo.estado in {EstadoVehiculo.SENADO, EstadoVehiculo.VENDIDO}:
         raise HTTPException(
             status.HTTP_409_CONFLICT,

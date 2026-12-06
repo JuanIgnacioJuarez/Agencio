@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     jwt_secret: str = JWT_SECRET_LOCAL
     jwt_minutos_validez: int = 12 * 60  # una jornada de trabajo
 
+    # API de Claude. Sin clave, el SDK busca ANTHROPIC_API_KEY o un login de `ant auth login`.
+    anthropic_api_key: str | None = None
+    # Modelo chico y económico para tareas simples (docs, "El asistente Agencio").
+    modelo_descripciones: str = "claude-haiku-5-5"
+
     @model_validator(mode="after")
     def _secreto_propio_fuera_de_local(self) -> "Settings":
         if self.entorno != "local" and self.jwt_secret == JWT_SECRET_LOCAL:

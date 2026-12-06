@@ -2,7 +2,8 @@
 
 from app.models.agencia import Agencia
 from app.models.sucursal import Sucursal
+from app.models.uso_ia import UsoIA
 from app.models.usuario import Usuario
 from app.models.vehiculo import Vehiculo
 
-__all__ = ["Agencia", "Sucursal", "Usuario", "Vehiculo"]
+__all__ = ["Agencia", "Sucursal", "UsoIA", "Usuario", "Vehiculo"]

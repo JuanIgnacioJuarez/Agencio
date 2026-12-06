@@ -51,10 +51,19 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
+| `POST /vehiculos/{id}/descripcion` | todos | Borrador del texto de venta con Claude Haiku (no se guarda solo) |
+| `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia |
 
 - El login busca al usuario con la función `auth_buscar_usuario`, que corre como el rol acotado `agencio_auth`: es la única forma de leer un usuario sin tener la agencia fijada.
 - El token solo lleva usuario y agencia. El rol y si el usuario sigue activo se leen de la base en cada request.
 - Un vendedor nuevo tiene que cambiar la contraseña inicial antes de poder operar.
+
+### IA (asistente Agencio)
+
+- Credenciales: `ant auth login` o una clave en `ANTHROPIC_API_KEY` del `backend/.env` (nunca en git). Sin credenciales, los endpoints de IA responden 503.
+- Toda llamada pasa por `app/ia/llamada.py`, que registra en `uso_ia` los tokens, el costo en USD (precios en `app/ia/costos.py`), la latencia y el `stop_reason`. **Nunca se guarda el contenido** del pedido ni de la respuesta.
+- Al modelo solo le llegan datos públicos del vehículo (nunca costo ni patente), dentro de etiquetas XML y escapados.
+- Los tests usan un cliente falso: no gastan tokens ni necesitan clave.
 
 ### Tests
 
