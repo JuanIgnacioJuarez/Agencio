@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.api.deps import DB, UsuarioActual
 from app.api.ia import error_http
-from app.ia.asistente import ConversacionLarga, responder
+from app.ia.asistente import responder
 from app.ia.cliente import get_cliente_ia
 from app.ia.llamada import ErrorIA
 from app.models import Conversacion
@@ -61,10 +61,6 @@ def conversar(
             conversacion=conversacion,
             mensaje=datos.mensaje,
         )
-    except ConversacionLarga:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "La conversación es muy larga: empezá una nueva"
-        ) from None
     except ErrorIA as error:
         raise error_http(error) from error
     return RespuestaAsistente(

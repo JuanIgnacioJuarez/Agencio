@@ -43,7 +43,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Se registra también lo que no sirve** (rechazo o corte por `max_tokens`): esos tokens se cobran igual.
 - **Solo datos públicos al modelo** y escapados dentro de `<vehiculo>`, para que un campo cargado por el usuario no pueda inyectar instrucciones cerrando la etiqueta.
 - **El dueño ve el uso de IA** (`GET /uso-ia`); el vendedor no.
-- **Pendiente (semana 4):** prompt caching. Hoy el system prompt es más corto que el mínimo cacheable, así que no aplica todavía.
+- **Sin prompt caching en las descripciones:** el system prompt es una sola llamada por pedido, sin vueltas que reusen el prefijo. La caché se aplicó al asistente (semana 4).
 
 ## Carga rápida (paso 6, semana 2)
 
@@ -93,10 +93,34 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **La conversación no se guarda a medias:** si el bucle falla, el mensaje no queda en el historial. Si ya se había creado algo, el error lo dice.
 - **Crear un presupuesto no es enviarlo:** queda vigente y el usuario lo revisa y comparte el link. La confirmación previa la pide el system prompt; no hay un paso de aprobación obligatorio en el código.
 - **"Días en stock" se cuenta desde la carga en el sistema.** Si hace falta otra fecha de ingreso, se agrega al vehículo.
-- **Límite de 80 mensajes por conversación** (los de herramientas también cuentan). Resumir el historial queda para la semana 4.
+- **Conversaciones largas:** al llegar a 40 mensajes (los de herramientas también cuentan) se resumen y siguen (semana 4).
 - **Pendiente:** borrar las conversaciones viejas (por ejemplo, a los 90 días). Tienen datos de clientes y quedan fuera de `uso_ia`, que no guarda contenido.
 - **Primer pedido medido con count_tokens:** unos 2.600 tokens de entrada (system más herramientas), antes de cualquier resultado.
 - **Primera prueba real (7/12/2026, `scripts/probar_asistente.py`):** las dos preguntas del entregable salieron bien. Fueron 5 llamadas, con 16.105 tokens de entrada y 649 de salida, por USD 0,039 la conversación. La entrada es el 83 % del costo. Es la línea de base para la semana 4.
+
+## Ahorro de tokens (paso 9, semana 4)
+
+- **Dónde se va la plata:** en la línea de base, el 83 % del costo era entrada. Cada vuelta del bucle reenvía herramientas, system y conversación: 5 llamadas pagaban 5 veces los mismos ~2.600 tokens fijos.
+- **Prompt caching con dos puntos:** uno fijo al final del system (cubre herramientas + system, 2.578 tokens medidos con `count_tokens`; el mínimo de Sonnet 5.5 es 512) y la caché automática (`cache_control` en el pedido), que pone otro al final de la conversación y lo corre a medida que crece. Cada vuelta lee todo lo anterior y solo paga completo lo nuevo.
+- **Caché de 5 minutos, no de 1 hora:** las vueltas del bucle y los mensajes de una charla llegan con menos de 5 minutos de diferencia y cada lectura renueva el plazo. La de 1 hora cuesta el doble al escribir; conviene solo si los usuarios tardan entre 5 y 60 minutos en contestar. Se revisa con datos reales.
+- **Precios en Sonnet 5.5:** escribir en la caché cuesta 1,25x la entrada (USD 2,50/MTok) y leer, 0,05x (USD 0,10/MTok). Desde la segunda llamada que reusa el prefijo ya conviene.
+- **El prefijo fijo es el mismo para todas las agencias:** el contexto que cambia (fecha, usuario) va en el mensaje. Por eso la primera llamada de una conversación también lee de la caché si otra conversación la escribió en los últimos 5 minutos.
+- **Lo que rompería la caché sin avisar:** cambiar el system o las herramientas por usuario, meter la fecha en el system, cambiar `effort` o el modelo a mitad de una conversación. Un test verifica que el prefijo sea igual para todos y en todas las vueltas.
+- **Resultados de herramientas más cortos:** `buscar_vehiculos` ya no devuelve origen ni transmisión. Todo resultado queda en la conversación y se relee en cada vuelta siguiente.
+- **Resumen de conversaciones largas** (`app/ia/resumen.py`): al llegar a 40 mensajes, Haiku 5.5 resume la charla (qué se pidió, ids de lo mencionado o creado, qué quedó pendiente) y sigue con un historial nuevo que empieza con `<resumen_anterior>`. No se edita el historial (Sonnet 5.5 lo rechaza): se empieza uno nuevo. La transcripción no incluye el razonamiento ni el contexto, y recorta cada resultado de herramienta a 600 caracteres. Reemplaza el 409 de "conversación muy larga".
+- **Compactación del servidor descartada por ahora:** se activa recién desde 50.000 tokens y nuestras conversaciones son mucho más cortas.
+- **Lotes (Batch API, 50 % menos):** no aplica todavía. Sirve para trabajo sin apuro, como regenerar las descripciones de todo el stock de noche; hoy todo se pide en el momento.
+- **Medición:** `scripts/probar_asistente.py` muestra cada llamada (entrada, escritos y leídos de la caché, salida, costo) y compara con lo que habrían costado los mismos tokens sin caché y con la línea de base de la semana 3.
+- **Medición real (7/12/2026, misma prueba que la semana 3, caché fría):** las dos preguntas salieron bien de nuevo.
+
+  | | Llamadas | Entrada completa | Escritos en caché | Leídos de caché | Salida | Costo USD |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Antes (semana 3) | 5 | 16.105 | 0 | 0 | 649 | 0,0387 |
+  | Después (semana 4) | 5 | 14 | 4.115 | 12.044 | 643 | 0,0179 |
+
+  **Ahorro: 54 %** (meta: 50 %). Los mismos tokens de esta corrida sin caché habrían costado USD 0,0388, así que el ahorro no depende de que el modelo haya hecho menos.
+- **En qué se va ahora:** escribir en la caché, el 57 % (USD 0,0103; 2.633 tokens son el prefijo fijo en la primera llamada); la salida, el 36 % (USD 0,0064); leer, apenas el 7 %. Con el prefijo fijo ya en la caché por otra conversación de los últimos 5 minutos, la conversación costaría unos USD 0,012 (−70 %).
+- **Algo para revisar:** la primera llamada de la segunda pregunta leyó solo el prefijo fijo (2.633) y reescribió toda la conversación anterior (691), en vez de leerla. Dentro de cada pregunta la caché anduvo bien. Sospecha: al empezar un turno nuevo del usuario, la API trata distinto los bloques de razonamiento del turno anterior. Cuesta menos de USD 0,001 por pregunta; se investiga con el diagnóstico de caché (`cache-diagnosis`) si las conversaciones reales son largas.
 
 ## Hoja de ruta
 

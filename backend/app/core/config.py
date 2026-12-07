@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     modelo_carga_rapida: str = "claude-haiku-5-5"
     # Modelo más capaz para el asistente interno, que decide qué herramientas usar.
     modelo_asistente: str = "claude-sonnet-5-5"
+    # Resumir una conversación larga es una tarea simple: Haiku alcanza.
+    modelo_resumen: str = "claude-haiku-5-5"
 
     # Fotos. En local se guardan en una carpeta y las sirve la propia API; en producción,
     # en Cloudflare R2 (compatible con S3), servidas por el dominio público del bucket.

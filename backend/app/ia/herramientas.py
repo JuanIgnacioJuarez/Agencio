@@ -121,11 +121,9 @@ def buscar_vehiculos(datos: BuscarVehiculos, db: Session, usuario: Usuario) -> R
             "anio": v.anio,
             "km": v.kilometraje,
             "combustible": v.combustible.value,
-            "transmision": v.transmision.value,
             "precio": _numero(v.precio),
             "moneda": v.moneda_precio.value,
             "estado": v.estado.value,
-            "origen": v.origen.value,
             "sucursal": sucursal,
             "dias_en_stock": _dias_en_stock(v),
         }

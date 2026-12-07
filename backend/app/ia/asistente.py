@@ -5,6 +5,10 @@
    (con el usuario de la sesión) y le devuelve los resultados.
 3. Se repite hasta que el modelo responde con texto, o hasta MAX_LLAMADAS.
 
+Costo (semana 4): casi todo lo que se paga es entrada, porque cada vuelta reenvía las
+herramientas, el system y la conversación. Con prompt caching ese prefijo se lee de la
+caché al 5 % del precio. Una conversación que llega a MAX_MENSAJES se resume y sigue.
+
 El modelo nunca toca la base: solo pide. Qué puede hacer y con qué datos lo decide el
 backend, igual que para un request de la API.
 """
@@ -20,21 +24,23 @@ from app.core.config import get_settings
 from app.core.fechas import hoy
 from app.ia.herramientas import DEFINICIONES, ejecutar
 from app.ia.llamada import ErrorIA, pedir, texto_de
+from app.ia.resumen import resumir
 from app.models import Conversacion, Sucursal, Usuario
 from app.models.enums import Rol
 
 FUNCION = "asistente"
 MAX_LLAMADAS = 8  # vueltas del bucle por cada mensaje del usuario
-MAX_MENSAJES = 80  # largo máximo de una conversación (hasta resumir, semana 4)
+MAX_MENSAJES = 40  # al llegar acá, la conversación se resume y sigue con el resumen
 ESCRITURAS = {"crear_cliente", "crear_presupuesto"}
 
 # Fijo para todos los usuarios y todas las conversaciones: lo que cambia (fecha, usuario,
-# rol) va en cada mensaje. Así el system prompt no invalida la caché (semana 4) ni cambia
-# a mitad de una conversación, cosa que la API rechaza si hay bloques de razonamiento.
+# rol) va en cada mensaje. Así el system prompt no invalida la caché ni cambia a mitad
+# de una conversación, cosa que la API rechaza si hay bloques de razonamiento.
 SYSTEM = """\
 Sos Agencio, el asistente interno de una agencia de autos y motos usados de Argentina.
 Te escribe el dueño o un vendedor de la agencia; quién es y la fecha de hoy vienen en
-<contexto> al principio de cada mensaje.
+<contexto> al principio de cada mensaje. Si un mensaje empieza con <resumen_anterior>,
+es el resumen de lo que se habló antes en esta conversación.
 
 Cómo trabajar:
 - Los datos de la agencia los sacás siempre de las herramientas. Nunca inventes
@@ -64,6 +70,14 @@ listas usá guiones. Precios con separador de miles: "USD 18.500", "$ 25.000.000
 muestres ids: nombrá los vehículos por marca, modelo, versión y año."""
 
 
+# Caché de 5 minutos: las vueltas del bucle y los mensajes de una misma charla llegan con
+# menos de 5 minutos de diferencia, y cada lectura renueva el plazo.
+CACHE = {"type": "ephemeral"}
+# Punto de caché fijo al final del system: cubre herramientas + system (unos 2.600
+# tokens), que son iguales para todos, así que lo aprovechan todas las conversaciones.
+SYSTEM_CACHEADO = [{"type": "text", "text": SYSTEM, "cache_control": CACHE}]
+
+
 @dataclass
 class Accion:
     herramienta: str
@@ -76,10 +90,6 @@ class Respuesta:
     conversacion: Conversacion
     texto: str
     acciones: list[Accion] = field(default_factory=list)
-
-
-class ConversacionLarga(Exception):
-    pass
 
 
 def contexto(db: Session, usuario: Usuario) -> str:
@@ -109,13 +119,19 @@ def responder(
     mensaje: str,
 ) -> Respuesta:
     historial = list(conversacion.mensajes) if conversacion else []
+    previo = []
     if len(historial) >= MAX_MENSAJES:
-        raise ConversacionLarga
+        resumen = resumir(cliente=cliente, db=db, usuario=usuario, mensajes=historial)
+        historial = []  # se empieza de nuevo: la API lo ve como otra conversación
+        previo = [
+            {"type": "text", "text": f"<resumen_anterior>\n{escape(resumen)}\n</resumen_anterior>"}
+        ]
     mensajes = [
         *historial,
         {
             "role": "user",
             "content": [
+                *previo,
                 {"type": "text", "text": contexto(db, usuario)},
                 {"type": "text", "text": mensaje},
             ],
@@ -134,9 +150,13 @@ def responder(
             # Elegir herramientas y armar un presupuesto pide algo de razonamiento,
             # pero no el máximo: medium equilibra calidad, latencia y costo.
             output_config={"effort": "medium"},
-            system=SYSTEM,
+            system=SYSTEM_CACHEADO,
             tools=DEFINICIONES,
             messages=mensajes,
+            # Caché automática: la API pone otro punto al final de la conversación y lo
+            # corre a medida que crece. Cada vuelta lee todo lo anterior y solo paga
+            # completo lo que se agregó.
+            cache_control=CACHE,
         )
         mensajes.append({"role": "assistant", "content": [_bloque(b) for b in respuesta.content]})
 

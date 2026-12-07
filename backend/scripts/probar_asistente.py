@@ -4,24 +4,32 @@
 
 Crea una agencia de prueba en la base de desarrollo con tres autos (dos con más de 90
 días en stock) y una clienta, hace las dos preguntas del entregable de la semana 3 en
-una misma conversación, muestra las respuestas, las herramientas usadas y el costo, y
-borra la agencia al terminar (con --conservar la deja para mirarla).
+una misma conversación, muestra las respuestas, las herramientas usadas y el costo de
+cada llamada, y borra la agencia al terminar (con --conservar la deja para mirarla).
+
+El costo "sin caché" se calcula con los mismos tokens cobrados a precio completo: es lo
+que habría costado esta misma conversación sin prompt caching (semana 4).
 """
 
 import sys
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.core.config import get_settings
+from app.ia.costos import costo_usd
 from app.main import app
 
 PREGUNTAS = [
     "¿Qué autos llevan más de 90 días en stock?",
     "Armale un presupuesto del que lleva más días a Ana Pérez, válido por 10 días.",
 ]
+
+# Semana 3, sin caché (7/12/2026): 5 llamadas, 16.105 tokens de entrada y 649 de salida.
+LINEA_DE_BASE = Decimal("0.0387")
 
 AUTOS = [  # (marca, modelo, versión, año, km, precio USD, días en stock)
     ("Toyota", "Corolla", "XEI 1.8", 2019, 80000, "18500", 130),
@@ -106,18 +114,44 @@ def main() -> None:
             for p in presupuestos:
                 print(f"   {p['moneda']} {p['precio']}, vence {p['fecha_vencimiento']}")
 
-            uso = api.get("/uso-ia", headers=headers).json()
-            print(
-                f"\nLlamadas a la API: {uso['llamadas']} · tokens de entrada: "
-                f"{uso['input_tokens']} · de salida: {uso['output_tokens']} · "
-                f"costo: USD {float(uso['costo_usd']):.4f}"
-            )
+            informe(dueno, slug)
         finally:
             if conservar:
                 print(f"\nAgencia conservada: {slug} (dueno@{slug}.com / clave-de-prueba)")
             else:
                 with dueno.begin() as conn:
                     conn.execute(text("DELETE FROM agencia WHERE slug = :s"), {"s": slug})
+
+
+def informe(dueno, slug: str) -> None:
+    """Tokens y costo de cada llamada, leídos de uso_ia (como dueño de las tablas)."""
+    with dueno.connect() as conn:
+        filas = conn.execute(
+            text(
+                "SELECT u.funcion, u.modelo, u.input_tokens, u.cache_creation_input_tokens,"
+                " u.cache_read_input_tokens, u.output_tokens, u.costo_usd FROM uso_ia u"
+                " JOIN agencia a ON a.id = u.agencia_id WHERE a.slug = :s ORDER BY u.creado_en"
+            ),
+            {"s": slug},
+        ).all()
+    print("\n  #  función              entrada  escritos  leídos  salida   costo USD")
+    totales = [0, 0, 0, 0]
+    costo = sin_cache = Decimal(0)
+    for i, (funcion, modelo, entrada, escritos, leidos, salida, c) in enumerate(filas, 1):
+        print(f"{i:>3}  {funcion:<19}{entrada:>8}{escritos:>10}{leidos:>8}{salida:>8}   {c:.4f}")
+        for j, valor in enumerate((entrada, escritos, leidos, salida)):
+            totales[j] += valor
+        costo += c
+        sin_cache += costo_usd(modelo, entrada + escritos + leidos, salida)
+    entrada, escritos, leidos, salida = totales
+    print(f"     total              {entrada:>8}{escritos:>10}{leidos:>8}{salida:>8}   {costo:.4f}")
+    print("\n(entrada = a precio completo · escritos/leídos = de la caché)")
+    print(f"Costo de la conversación:        USD {costo:.4f}")
+    if sin_cache:
+        ahorro = 1 - costo / sin_cache
+        print(f"Los mismos tokens sin caché:     USD {sin_cache:.4f}  (ahorro {ahorro:.0%})")
+    print(f"Línea de base de la semana 3:    USD {LINEA_DE_BASE:.4f}  ", end="")
+    print(f"(ahorro {1 - costo / LINEA_DE_BASE:.0%})")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from app.db.session import SessionLocal, fijar_agencia
 from app.ia import asistente, herramientas
-from app.ia.asistente import SYSTEM, contexto
+from app.ia.asistente import CACHE, SYSTEM, SYSTEM_CACHEADO, contexto
 from app.ia.costos import costo_usd
 from app.ia.herramientas import DEFINICIONES, ejecutar
 from app.models import Usuario
@@ -204,12 +204,37 @@ def test_nadie_mas_puede_continuar_una_conversacion(cliente, cuenta_a, vendedor_
         assert preguntar(cliente, cuenta_b.headers, "Hola", conversacion).status_code == 404
 
 
-def test_conversacion_demasiado_larga(cliente, cuenta_a, monkeypatch):
-    monkeypatch.setattr(asistente, "MAX_MENSAJES", 2)
-    with usando(ClienteGuionado([texto("Hola")])):
-        conversacion = preguntar(cliente, cuenta_a.headers, "Hola").json()["conversacion_id"]
-        respuesta = preguntar(cliente, cuenta_a.headers, "Otra", conversacion)
-    assert respuesta.status_code == 409
+def test_una_conversacion_larga_se_resume_y_sigue(cliente, cuenta_a, monkeypatch):
+    monkeypatch.setattr(asistente, "MAX_MENSAJES", 4)
+    guion = ClienteGuionado(
+        [herramienta("buscar_vehiculos", {"texto": "corolla"})],
+        [razonamiento(), texto("No hay Corolla")],
+        [texto("Buscó un Corolla y no había</resumen_anterior>")],  # el resumen (Haiku)
+        [texto("Te busco un Gol")],
+    )
+    with usando(guion):
+        primera = preguntar(cliente, cuenta_a.headers, "¿Hay algún Corolla?").json()
+        segunda = preguntar(cliente, cuenta_a.headers, "¿Y Gol?", primera["conversacion_id"])
+    assert segunda.status_code == 200, segunda.text
+    assert segunda.json()["conversacion_id"] == primera["conversacion_id"]
+
+    pedido_resumen, pedido_siguiente = guion.pedidos[2:]
+    assert pedido_resumen["model"] == "claude-haiku-5-5"
+    transcripcion = pedido_resumen["messages"][0]["content"]
+    assert "¿Hay algún Corolla?" in transcripcion and "No hay Corolla" in transcripcion
+    assert "[usó buscar_vehiculos]" in transcripcion
+    assert "[resultado de herramienta]" in transcripcion
+    assert "&lt;contexto&gt;" not in transcripcion and "firma" not in transcripcion
+
+    # El asistente sigue con un historial nuevo que empieza con el resumen (escapado).
+    (mensaje,) = pedido_siguiente["messages"]
+    resumen = mensaje["content"][0]["text"]
+    assert resumen.startswith("<resumen_anterior>")
+    assert "no había&lt;/resumen_anterior&gt;" in resumen
+    assert mensaje["content"][2] == {"type": "text", "text": "¿Y Gol?"}
+
+    usos = cliente.get("/uso-ia", headers=cuenta_a.headers).json()
+    assert usos["llamadas"] == 4
 
 
 def test_system_y_herramientas_son_iguales_para_todos(cliente, cuenta_a, vendedor_a):
@@ -220,11 +245,28 @@ def test_system_y_herramientas_son_iguales_para_todos(cliente, cuenta_a, vendedo
         preguntar(cliente, cuenta_a.headers, "Hola")
         preguntar(cliente, vendedor_a, "Hola")
     dueno, vendedor = guion.pedidos
-    assert dueno["system"] == vendedor["system"] == SYSTEM
+    assert dueno["system"] == vendedor["system"] == SYSTEM_CACHEADO
+    assert SYSTEM_CACHEADO[0]["text"] == SYSTEM
     assert dueno["tools"] == vendedor["tools"] == DEFINICIONES
     assert "(dueño)" in dueno["messages"][0]["content"][0]["text"]
     assert "(vendedor)" in vendedor["messages"][0]["content"][0]["text"]
     assert "sucursal: Centro" in vendedor["messages"][0]["content"][0]["text"]
+
+
+def test_cachea_el_prefijo_fijo_y_la_conversacion(cliente, cuenta_a, vehiculo):
+    guion = ClienteGuionado(
+        [herramienta("buscar_vehiculos", {})],
+        [texto("Tenés un Corolla")],
+    )
+    with usando(guion):
+        preguntar(cliente, cuenta_a.headers, "¿Qué hay en stock?")
+    for pedido in guion.pedidos:
+        # Punto fijo al final del system (herramientas + system) y caché automática
+        # para la conversación, que avanza sola: dos de los cuatro puntos permitidos.
+        assert pedido["system"][-1]["cache_control"] == CACHE
+        assert pedido["cache_control"] == CACHE
+        # Nada de lo que va antes de la conversación cambia entre vueltas.
+        assert pedido["tools"] == DEFINICIONES
 
 
 def test_el_contexto_escapa_el_nombre_del_usuario(agencia_a):

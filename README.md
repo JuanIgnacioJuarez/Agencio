@@ -85,10 +85,11 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 - **Carga rápida** (`app/ia/carga_rapida.py`): usa salidas estructuradas (`output_config.format`), así la respuesta siempre es un JSON con el esquema pedido. Después, el código aplica las reglas que el esquema no puede expresar (año posible, carrocería según el tipo, etc.).
 
 - **Asistente interno** (`app/ia/asistente.py` y `app/ia/herramientas.py`): Claude Sonnet 5.5 con cuatro herramientas (`buscar_vehiculos`, `buscar_clientes`, `crear_cliente`, `crear_presupuesto`). Las herramientas que escriben llaman a los mismos endpoints de la API, así que aplican los mismos permisos. La conversación se guarda en la tabla `conversacion` y solo la puede continuar quien la empezó.
+- **Ahorro de tokens:** el asistente usa prompt caching (herramientas + system fijos y la conversación), así cada vuelta del bucle paga completo solo lo nuevo. Una conversación de más de 40 mensajes se resume con Haiku (`app/ia/resumen.py`) y sigue. Detalle y mediciones en `docs/decisiones.md`.
 
 #### Probar el asistente con la API real
 
-Crea una agencia de prueba en la base de desarrollo, hace las dos preguntas del entregable de la semana 3 ("¿qué autos llevan más de 90 días?" y armar un presupuesto) y la borra al terminar. Cuesta unos centavos de dólar:
+Crea una agencia de prueba en la base de desarrollo, hace las dos preguntas del entregable de la semana 3 ("¿qué autos llevan más de 90 días?" y armar un presupuesto) y la borra al terminar. Muestra los tokens y el costo de cada llamada, cuánto se leyó de la caché y cuánto habría costado sin ella. Cuesta unos centavos de dólar:
 
 ```bash
 uv run python -m scripts.probar_asistente              # --conservar para dejar la agencia
