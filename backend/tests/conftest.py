@@ -19,6 +19,9 @@ os.environ["MIGRATIONS_DATABASE_URL"] = os.environ.get(
     "TEST_MIGRATIONS_DATABASE_URL", "postgresql+psycopg://localhost:5432/agencio_test"
 )
 
+# Las fotos de los tests nunca van al bucket real, aunque el .env de desarrollo use R2.
+os.environ["ALMACEN"] = "local"
+
 for _variable in ("DATABASE_URL", "MIGRATIONS_DATABASE_URL"):
     _base = make_url(os.environ[_variable]).database or ""
     # Los tests vacían tablas: nunca deben apuntar a la base de desarrollo o producción.
@@ -36,7 +39,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from alembic import command  # noqa: E402
 from app.db.session import SessionLocal, fijar_agencia  # noqa: E402
-from app.models import Agencia, Sucursal, Usuario, Vehiculo  # noqa: E402
+from app.models import Agencia, FotoVehiculo, Sucursal, Usuario, Vehiculo  # noqa: E402
 from app.models.enums import Rol  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -109,8 +112,23 @@ def crear_agencia(nombre: str) -> DatosAgencia:
         )
         vehiculo = Vehiculo(**datos_vehiculo(agencia_id, sucursal.id))
         s.add_all([usuario, vehiculo])
+        s.flush()
+        s.add(datos_foto(agencia_id, vehiculo.id))
         s.commit()
         return DatosAgencia(agencia_id, sucursal.id, usuario.id, vehiculo.id)
+
+
+def datos_foto(agencia_id: uuid.UUID, vehiculo_id: uuid.UUID) -> FotoVehiculo:
+    return FotoVehiculo(
+        agencia_id=agencia_id,
+        vehiculo_id=vehiculo_id,
+        ruta=f"agencias/{agencia_id}/vehiculos/{vehiculo_id}/{uuid.uuid4()}.webp",
+        orden=0,
+        es_portada=True,
+        ancho=1600,
+        alto=1200,
+        tamano_bytes=150_000,
+    )
 
 
 def datos_vehiculo(agencia_id: uuid.UUID, sucursal_id: uuid.UUID) -> dict:

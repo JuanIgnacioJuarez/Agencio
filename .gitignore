@@ -6,6 +6,9 @@
 .env.*
 !.env.example
 
+# Fotos subidas en desarrollo (en producción van a R2)
+backend/media/
+
 # Python
 __pycache__/
 *.py[cod]

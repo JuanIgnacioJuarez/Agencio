@@ -1,0 +1,68 @@
+"""Validación y preparación de las fotos que sube la agencia.
+
+Nunca se guarda el archivo tal como llega:
+- Se abre con Pillow para comprobar que es una imagen de verdad (no importa la extensión
+  ni el Content-Type que mande el navegador: los dos se pueden falsificar).
+- Se gira según la orientación de la cámara y se achica a un tamaño razonable.
+- Se vuelve a codificar como WebP sin metadatos. Las fotos de un celular traen EXIF con
+  la ubicación GPS de donde se sacaron (por ejemplo, la casa de un consignante) y el
+  modelo del teléfono: el catálogo es público y eso no puede quedar expuesto.
+"""
+
+import io
+import warnings
+from dataclasses import dataclass
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+FORMATOS_ACEPTADOS = {"JPEG", "PNG", "WEBP"}
+MAX_BYTES = 15 * 1024 * 1024  # una foto de celular pesa 2–8 MB
+MAX_PIXELES = 60_000_000  # 60 MP: más que eso no es una foto, es un intento de agotar memoria
+LADO_MAXIMO = 1920  # alcanza para verla en pantalla completa
+CALIDAD_WEBP = 82
+TIPO = "image/webp"
+
+# Pillow tiene su propia defensa contra bombas de descompresión, pero por encima de este
+# valor solo advierte (y recién falla al doble). Se alinea con nuestro límite y, más
+# abajo, la advertencia se convierte en error.
+Image.MAX_IMAGE_PIXELS = MAX_PIXELES
+
+
+class ImagenInvalida(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Imagen:
+    datos: bytes
+    ancho: int
+    alto: int
+
+
+def preparar(datos: bytes) -> Imagen:
+    if len(datos) > MAX_BYTES:
+        raise ImagenInvalida(f"La foto pesa más de {MAX_BYTES // (1024 * 1024)} MB")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            original = Image.open(io.BytesIO(datos))
+        with original:
+            if original.format not in FORMATOS_ACEPTADOS:
+                raise ImagenInvalida("Formato no admitido: subí la foto en JPG, PNG o WebP")
+            # Se controla antes de decodificar: Image.open solo leyó el encabezado.
+            if original.width * original.height > MAX_PIXELES:
+                raise ImagenInvalida("La foto tiene demasiada resolución")
+            imagen = ImageOps.exif_transpose(original)  # aplica la rotación de la cámara
+            imagen = imagen.convert("RGB")
+            imagen.thumbnail((LADO_MAXIMO, LADO_MAXIMO), Image.Resampling.LANCZOS)
+            salida = io.BytesIO()
+            # Sin exif=...: el archivo nuevo no lleva ningún metadato del original.
+            imagen.save(salida, "WEBP", quality=CALIDAD_WEBP, method=4)
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        OSError,
+    ) as error:
+        raise ImagenInvalida("El archivo no es una imagen válida") from error
+    return Imagen(datos=salida.getvalue(), ancho=imagen.width, alto=imagen.height)

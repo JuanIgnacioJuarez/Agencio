@@ -58,9 +58,20 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Límite de la API: 16 campos con unión de tipos** (los que admiten null) por esquema. Por eso los campos de texto devuelven `""` en vez de null y `tipo_vehiculo` es obligatorio. Un test controla el límite.
 - **Primera medición (5/12/2026, Haiku 5.5, esfuerzo low):** 19/20 casos y 303/304 campos correctos. Unos 3.000 tokens de entrada y 190 de salida por llamada, USD 0,0004 cada una. El único error fue "Tiptronic", que el modelo pasó a transmisión automática en vez de dejarlo en la versión.
 
+## Fotos (paso 7, semana 2)
+
+- **La foto pasa por el backend**, no se sube directo a R2 con una URL firmada. Así se puede validar que sea una imagen de verdad, achicarla y borrarle los metadatos antes de guardarla. Si el tráfico crece, se puede pasar a subida directa más un proceso aparte.
+- **Siempre WebP de hasta 1920 px, sin EXIF:** las fotos de celular traen GPS (puede ser la casa de un consignante) y el modelo del teléfono. Se aplica la rotación de la cámara antes de descartar el EXIF.
+- **Límites:** 15 MB por archivo, 60 megapíxeles (contra bombas de descompresión), formatos JPG, PNG y WebP, y 20 fotos por vehículo. HEIC (iPhone) no se acepta: Safari lo convierte a JPG al subirlo desde el navegador.
+- **Bucket público con rutas imposibles de adivinar**, servido por Cloudflare con caché permanente (cada archivo es inmutable). Las fotos de un vehículo que no está disponible siguen existiendo en el bucket, pero nadie conoce su URL salvo la agencia. Más simple y barato que firmar cada URL.
+- **Almacenamiento intercambiable:** `local` en desarrollo (carpeta servida por la API) y `r2` en producción. Fuera de local, la configuración exige R2.
+- **Primero el archivo, después la fila** al subir; **primero la fila, después el archivo** al borrar. Lo peor que puede pasar es un archivo huérfano, nunca una foto rota en el catálogo.
+- **Una portada por vehículo**, garantizada por un índice único parcial en la base. El índice incluye `agencia_id`, así un insert de otra agencia no choca con él y no se entera de que el vehículo tiene foto.
+- **Mismas reglas que la edición:** dueño y vendedor pueden cambiar las fotos mientras el vehículo esté disponible o en preparación.
+
 ## Hoja de ruta
 
-7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2. La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.
+7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.
 
 ## Entorno local
 

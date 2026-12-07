@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.db.session import fijar_agencia
-from app.models import Agencia, Sucursal, Usuario, Vehiculo
+from app.models import Agencia, FotoVehiculo, Sucursal, Usuario, Vehiculo
 from app.models.enums import Rol
-from tests.conftest import DatosAgencia, datos_vehiculo
+from tests.conftest import DatosAgencia, datos_foto, datos_vehiculo
 
 # Modelo -> columna que indica la agencia dueña de la fila.
 TABLAS = {
@@ -23,6 +23,7 @@ TABLAS = {
     Sucursal: Sucursal.agencia_id,
     Usuario: Usuario.agencia_id,
     Vehiculo: Vehiculo.agencia_id,
+    FotoVehiculo: FotoVehiculo.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -158,6 +159,13 @@ def test_un_vehiculo_no_puede_usar_la_sucursal_de_otra_agencia(sesion, agencia_a
     fijar_agencia(sesion, agencia_a.agencia_id)
     sesion.add(Vehiculo(**datos_vehiculo(agencia_a.agencia_id, agencia_b.sucursal_id)))
     with pytest.raises(IntegrityError, match="fk_vehiculo_sucursal_misma_agencia"):
+        sesion.flush()
+
+
+def test_una_foto_no_puede_apuntar_al_vehiculo_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(datos_foto(agencia_a.agencia_id, agencia_b.vehiculo_id))
+    with pytest.raises(IntegrityError, match="fk_foto_vehiculo_misma_agencia"):
         sesion.flush()
 
 

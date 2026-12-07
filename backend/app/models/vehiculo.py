@@ -9,6 +9,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +41,9 @@ class Vehiculo(IdMixin, TimestampMixin, Base):
             ["sucursal.agencia_id", "sucursal.id"],
             name="fk_vehiculo_sucursal_misma_agencia",
         ),
+        # Permite que las tablas hijas (fotos, movimientos...) apunten a (agencia_id, id)
+        # y así la base garantiza que pertenecen a la misma agencia que el vehículo.
+        UniqueConstraint("agencia_id", "id", name="uq_vehiculo_agencia_id_id"),
         CheckConstraint(
             f"(tipo_vehiculo = 'auto' AND carroceria IN ({_lista_sql(CARROCERIAS_AUTO)}))"
             f" OR (tipo_vehiculo = 'moto' AND carroceria IN ({_lista_sql(CARROCERIAS_MOTO)}))",

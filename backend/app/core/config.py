@@ -1,6 +1,7 @@
 """Configuración de la app, leída de variables de entorno o del archivo .env."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,10 +28,37 @@ class Settings(BaseSettings):
     modelo_descripciones: str = "claude-haiku-5-5"
     modelo_carga_rapida: str = "claude-haiku-5-5"
 
+    # Fotos. En local se guardan en una carpeta y las sirve la propia API; en producción,
+    # en Cloudflare R2 (compatible con S3), servidas por el dominio público del bucket.
+    almacen: Literal["local", "r2"] = "local"
+    media_dir: str = "media"
+    media_url: str = "http://localhost:8000/media"
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_bucket: str | None = None
+    r2_url_publica: str | None = None  # p. ej. https://fotos.agencio.com.ar
+
     @model_validator(mode="after")
     def _secreto_propio_fuera_de_local(self) -> "Settings":
         if self.entorno != "local" and self.jwt_secret == JWT_SECRET_LOCAL:
             raise ValueError("JWT_SECRET es obligatorio fuera del entorno local")
+        if self.entorno != "local" and self.almacen != "r2":
+            raise ValueError("Fuera del entorno local las fotos van en R2 (ALMACEN=r2)")
+        if self.almacen == "r2":
+            faltan = [
+                nombre.upper()
+                for nombre in (
+                    "r2_account_id",
+                    "r2_access_key_id",
+                    "r2_secret_access_key",
+                    "r2_bucket",
+                    "r2_url_publica",
+                )
+                if not getattr(self, nombre)
+            ]
+            if faltan:
+                raise ValueError(f"Faltan variables de R2: {', '.join(faltan)}")
         return self
 
 

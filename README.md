@@ -51,6 +51,8 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
+| `GET/POST /vehiculos/{id}/fotos` | todos | Fotos del vehículo; la primera es la portada (hasta 20) |
+| `PUT /vehiculos/{id}/fotos/{foto}/portada` · `PUT .../fotos/orden` · `DELETE .../fotos/{foto}` | todos | Portada, orden y borrado (solo con el vehículo editable) |
 | `POST /vehiculos/carga-rapida` | todos | Texto libre → borrador de vehículo con lo que falta completar (no se guarda solo) |
 | `POST /vehiculos/{id}/descripcion` | todos | Borrador del texto de venta con Claude Haiku (no se guarda solo) |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia |
@@ -58,6 +60,18 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 - El login busca al usuario con la función `auth_buscar_usuario`, que corre como el rol acotado `agencio_auth`: es la única forma de leer un usuario sin tener la agencia fijada.
 - El token solo lleva usuario y agencia. El rol y si el usuario sigue activo se leen de la base en cada request.
 - Un vendedor nuevo tiene que cambiar la contraseña inicial antes de poder operar.
+
+### Fotos
+
+- Cada foto se valida con Pillow: se mira el contenido, no la extensión. Después se gira según la cámara, se achica a 1920 px como máximo y se guarda como WebP **sin metadatos**, porque las fotos de un celular traen la ubicación GPS.
+- **En local** (`ALMACEN=local`) se guardan en `backend/media/` (fuera de git) y la API las sirve en `/media`.
+- **En producción** (`ALMACEN=r2`) van a un bucket de Cloudflare R2 y las sirve Cloudflare por el dominio público del bucket. Para configurarlo:
+  1. En el panel de Cloudflare, **R2 → Create bucket** (por ejemplo `agencio-fotos`).
+  2. En el bucket, **Settings → Public access**: activá el dominio `r2.dev` para pruebas o conectá un dominio propio (`fotos.agencio.com.ar`) para producción. Esa URL va en `R2_URL_PUBLICA`.
+  3. **R2 → Manage API tokens → Create API token** con permiso *Object Read & Write* solo sobre ese bucket. El *Access Key ID* y el *Secret Access Key* van en `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; el *Account ID* (está en la página de R2) va en `R2_ACCOUNT_ID`.
+  4. Verificá la conexión (sube, descarga por la URL pública y borra un archivo de prueba): `uv run python -m scripts.verificar_almacen`
+- Los tests nunca usan R2: fuerzan `ALMACEN=local` y reemplazan el almacenamiento por uno en memoria.
+- Las rutas llevan ids aleatorios (`agencias/<id>/vehiculos/<id>/<id>.webp`): el bucket es de lectura pública, pero no se puede listar ni adivinar una foto.
 
 ### IA (asistente Agencio)
 
