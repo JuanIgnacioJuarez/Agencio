@@ -115,3 +115,10 @@ class EstadoVehiculo(StrEnum):
     VENDIDO = "vendido"
     EN_PREPARACION = "en_preparacion"
     RETIRADO = "retirado"
+
+
+class EstadoPresupuesto(StrEnum):
+    VIGENTE = "vigente"
+    VENCIDO = "vencido"
+    ACEPTADO = "aceptado"
+    RECHAZADO = "rechazado"

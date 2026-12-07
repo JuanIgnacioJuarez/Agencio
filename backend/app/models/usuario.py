@@ -6,6 +6,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     String,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,6 +27,8 @@ class Usuario(IdMixin, TimestampMixin, Base):
         CheckConstraint("rol = 'dueno' OR sucursal_id IS NOT NULL", name="vendedor_con_sucursal"),
         # El login es por email, así que es único en toda la plataforma.
         Index("uq_usuario_email", text("lower(email)"), unique=True),
+        # Para las claves compuestas de clientes, presupuestos y conversaciones.
+        UniqueConstraint("agencia_id", "id", name="uq_usuario_agencia_id_id"),
     )
 
     agencia_id: Mapped[uuid.UUID] = mapped_column(

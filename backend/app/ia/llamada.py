@@ -32,6 +32,10 @@ class Resultado:
     uso: UsoIA
 
 
+def texto_de(respuesta) -> str:
+    return "".join(b.text for b in respuesta.content if b.type == "text").strip()
+
+
 def llamar(
     *,
     cliente: anthropic.Anthropic,
@@ -41,7 +45,26 @@ def llamar(
     modelo: str,
     **parametros,
 ) -> Resultado:
-    """Llama a messages.create, registra el uso y devuelve el texto de la respuesta.
+    """Llama a la API y devuelve el texto de la respuesta (para funciones de un solo paso)."""
+    respuesta, uso = pedir(
+        cliente=cliente, db=db, usuario=usuario, funcion=funcion, modelo=modelo, **parametros
+    )
+    texto = texto_de(respuesta)
+    if not texto:
+        raise ErrorIA("La IA devolvió una respuesta vacía. Intentá de nuevo")
+    return Resultado(texto=texto, uso=uso)
+
+
+def pedir(
+    *,
+    cliente: anthropic.Anthropic,
+    db: Session,
+    usuario: Usuario,
+    funcion: str,
+    modelo: str,
+    **parametros,
+) -> tuple[anthropic.types.Message, UsoIA]:
+    """Llama a messages.create, registra el uso y devuelve la respuesta completa.
 
     El uso se registra aunque la respuesta no sirva (rechazo o corte por max_tokens):
     esos tokens también se cobran.
@@ -92,8 +115,4 @@ def llamar(
         raise ErrorIA("La IA no quiso generar este texto. Revisá los datos e intentá de nuevo")
     if respuesta.stop_reason == "max_tokens":
         raise ErrorIA("La respuesta de la IA quedó cortada. Intentá de nuevo")
-
-    texto = "".join(b.text for b in respuesta.content if b.type == "text").strip()
-    if not texto:
-        raise ErrorIA("La IA devolvió una respuesta vacía. Intentá de nuevo")
-    return Resultado(texto=texto, uso=uso)
+    return respuesta, uso

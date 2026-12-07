@@ -30,6 +30,7 @@ for _variable in ("DATABASE_URL", "MIGRATIONS_DATABASE_URL"):
 import uuid  # noqa: E402
 from collections.abc import Iterator  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
+from datetime import date  # noqa: E402
 from decimal import Decimal  # noqa: E402
 
 import pytest  # noqa: E402
@@ -39,7 +40,16 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from alembic import command  # noqa: E402
 from app.db.session import SessionLocal, fijar_agencia  # noqa: E402
-from app.models import Agencia, FotoVehiculo, Sucursal, Usuario, Vehiculo  # noqa: E402
+from app.models import (  # noqa: E402
+    Agencia,
+    Cliente,
+    Conversacion,
+    FotoVehiculo,
+    Presupuesto,
+    Sucursal,
+    Usuario,
+    Vehiculo,
+)
 from app.models.enums import Rol  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -90,6 +100,7 @@ class DatosAgencia:
     sucursal_id: uuid.UUID
     usuario_id: uuid.UUID
     vehiculo_id: uuid.UUID
+    cliente_id: uuid.UUID
 
 
 def crear_agencia(nombre: str) -> DatosAgencia:
@@ -113,9 +124,18 @@ def crear_agencia(nombre: str) -> DatosAgencia:
         vehiculo = Vehiculo(**datos_vehiculo(agencia_id, sucursal.id))
         s.add_all([usuario, vehiculo])
         s.flush()
-        s.add(datos_foto(agencia_id, vehiculo.id))
+        cliente = Cliente(**datos_cliente(agencia_id, usuario.id))
+        s.add_all([datos_foto(agencia_id, vehiculo.id), cliente])
+        s.add(Conversacion(agencia_id=agencia_id, usuario_id=usuario.id, mensajes=[]))
+        s.flush()
+        s.add(
+            Presupuesto(
+                **datos_presupuesto(agencia_id, sucursal.id, vehiculo.id, cliente.id, usuario.id)
+            )
+        )
+        s.flush()
         s.commit()
-        return DatosAgencia(agencia_id, sucursal.id, usuario.id, vehiculo.id)
+        return DatosAgencia(agencia_id, sucursal.id, usuario.id, vehiculo.id, cliente.id)
 
 
 def datos_foto(agencia_id: uuid.UUID, vehiculo_id: uuid.UUID) -> FotoVehiculo:
@@ -129,6 +149,37 @@ def datos_foto(agencia_id: uuid.UUID, vehiculo_id: uuid.UUID) -> FotoVehiculo:
         alto=1200,
         tamano_bytes=150_000,
     )
+
+
+def datos_cliente(agencia_id: uuid.UUID, usuario_id: uuid.UUID) -> dict:
+    return {
+        "agencia_id": agencia_id,
+        "usuario_id": usuario_id,
+        "nombre": "Ana",
+        "apellido": "Pérez",
+        "dni": "30123456",
+    }
+
+
+def datos_presupuesto(
+    agencia_id: uuid.UUID,
+    sucursal_id: uuid.UUID,
+    vehiculo_id: uuid.UUID,
+    cliente_id: uuid.UUID,
+    usuario_id: uuid.UUID,
+) -> dict:
+    return {
+        "agencia_id": agencia_id,
+        "sucursal_id": sucursal_id,
+        "vehiculo_id": vehiculo_id,
+        "cliente_id": cliente_id,
+        "usuario_id": usuario_id,
+        "precio": Decimal("18500"),
+        "moneda": "USD",
+        "validez_dias": 7,
+        "fecha_emision": date(2026, 12, 7),
+        "token_publico": uuid.uuid4().hex,
+    }
 
 
 def datos_vehiculo(agencia_id: uuid.UUID, sucursal_id: uuid.UUID) -> dict:

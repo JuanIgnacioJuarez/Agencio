@@ -30,7 +30,7 @@ class DescripcionGenerada(BaseModel):
     descripcion: str
 
 
-def _error_http(error: ErrorIA) -> HTTPException:
+def error_http(error: ErrorIA) -> HTTPException:
     # 502: la IA respondió algo que no sirve. 503: la IA no está disponible.
     if error.disponible:
         return HTTPException(status.HTTP_502_BAD_GATEWAY, error.mensaje)
@@ -45,7 +45,7 @@ def generar(
     try:
         resultado = generar_descripcion(cliente=cliente, db=db, usuario=usuario, vehiculo=vehiculo)
     except ErrorIA as error:
-        raise _error_http(error) from error
+        raise error_http(error) from error
     return DescripcionGenerada(descripcion=resultado.texto)
 
 
@@ -85,7 +85,7 @@ def carga_rapida(
     try:
         revision = extraer_vehiculo(cliente=cliente, db=db, usuario=usuario, texto=datos.texto)
     except ErrorIA as error:
-        raise _error_http(error) from error
+        raise error_http(error) from error
 
     borrador = BorradorVehiculo(sucursal_id=_sucursal_sugerida(db, usuario), **revision.campos)
     valores = borrador.model_dump()

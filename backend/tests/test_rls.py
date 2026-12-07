@@ -13,9 +13,24 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.db.session import fijar_agencia
-from app.models import Agencia, FotoVehiculo, Sucursal, Usuario, Vehiculo
+from app.models import (
+    Agencia,
+    Cliente,
+    Conversacion,
+    FotoVehiculo,
+    Presupuesto,
+    Sucursal,
+    Usuario,
+    Vehiculo,
+)
 from app.models.enums import Rol
-from tests.conftest import DatosAgencia, datos_foto, datos_vehiculo
+from tests.conftest import (
+    DatosAgencia,
+    datos_cliente,
+    datos_foto,
+    datos_presupuesto,
+    datos_vehiculo,
+)
 
 # Modelo -> columna que indica la agencia dueña de la fila.
 TABLAS = {
@@ -24,6 +39,9 @@ TABLAS = {
     Usuario: Usuario.agencia_id,
     Vehiculo: Vehiculo.agencia_id,
     FotoVehiculo: FotoVehiculo.agencia_id,
+    Cliente: Cliente.agencia_id,
+    Presupuesto: Presupuesto.agencia_id,
+    Conversacion: Conversacion.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -167,6 +185,48 @@ def test_una_foto_no_puede_apuntar_al_vehiculo_de_otra_agencia(sesion, agencia_a
     sesion.add(datos_foto(agencia_a.agencia_id, agencia_b.vehiculo_id))
     with pytest.raises(IntegrityError, match="fk_foto_vehiculo_misma_agencia"):
         sesion.flush()
+
+
+def test_un_cliente_no_puede_quedar_asignado_a_un_usuario_de_otra_agencia(
+    sesion, agencia_a, agencia_b
+):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Cliente(**{**datos_cliente(agencia_a.agencia_id, agencia_b.usuario_id), "dni": None})
+    )
+    with pytest.raises(IntegrityError, match="fk_cliente_usuario_misma_agencia"):
+        sesion.flush()
+
+
+@pytest.mark.parametrize(
+    ("ajena", "restriccion"),
+    [
+        ("vehiculo_id", "fk_presupuesto_vehiculo_misma_agencia"),
+        ("cliente_id", "fk_presupuesto_cliente_misma_agencia"),
+        ("sucursal_id", "fk_presupuesto_sucursal_misma_agencia"),
+        ("usuario_id", "fk_presupuesto_usuario_misma_agencia"),
+    ],
+)
+def test_un_presupuesto_no_puede_apuntar_a_datos_de_otra_agencia(
+    sesion, agencia_a, agencia_b, ajena, restriccion
+):
+    a, b = agencia_a, agencia_b
+    datos = datos_presupuesto(
+        a.agencia_id, a.sucursal_id, a.vehiculo_id, a.cliente_id, a.usuario_id
+    )
+    datos[ajena] = getattr(b, ajena)
+    fijar_agencia(sesion, a.agencia_id)
+    sesion.add(Presupuesto(**datos))
+    with pytest.raises(IntegrityError, match=restriccion):
+        sesion.flush()
+
+
+def test_el_mismo_dni_puede_estar_en_dos_agencias(sesion, agencia_a, agencia_b):
+    """El DNI es único por agencia: cada agencia tiene sus clientes (crear_agencia usa el mismo)."""
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    assert sesion.get(Cliente, agencia_a.cliente_id).dni == "30123456"
+    fijar_agencia(sesion, agencia_b.agencia_id)
+    assert sesion.get(Cliente, agencia_b.cliente_id).dni == "30123456"
 
 
 def test_un_usuario_no_puede_usar_la_sucursal_de_otra_agencia(sesion, agencia_a, agencia_b):

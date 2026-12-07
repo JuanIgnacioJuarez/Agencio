@@ -69,6 +69,35 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Una portada por vehículo**, garantizada por un índice único parcial en la base. El índice incluye `agencia_id`, así un insert de otra agencia no choca con él y no se entera de que el vehículo tiene foto.
 - **Mismas reglas que la edición:** dueño y vendedor pueden cambiar las fotos mientras el vehículo esté disponible o en preparación.
 
+## Clientes y presupuestos (paso 8, semana 3)
+
+- **Hacían falta para el asistente:** el entregable de la semana 3 es armar un presupuesto real, y un presupuesto necesita un cliente.
+- **El vendedor solo ve sus clientes y sus presupuestos**, y solo presupuesta a sus clientes. Un cliente ajeno responde 404, como un vehículo de otra agencia.
+- **DNI opcional, único por agencia** y guardado solo con dígitos ("30.123.456" → "30123456"). Si un vendedor carga un DNI que ya existe, el error le pide que el dueño se lo asigne.
+- **Búsqueda sin tildes ni mayúsculas** ("perez" encuentra "Pérez") con `translate()`, sin instalar extensiones en la base.
+- **El presupuesto toma el precio del vehículo** si no se indica otro. La validez va de 1 a 90 días (7 por defecto). La fecha de vencimiento la calcula la base (columna generada).
+- **Fechas en hora argentina** (`app/core/fechas.py`): el servidor puede estar en UTC, y a las 22 h de Mendoza en UTC ya es el día siguiente.
+- **Un presupuesto vigente cuya fecha pasó se muestra "vencido"** al leerlo, sin un proceso que lo actualice.
+- **Solo se presupuestan vehículos disponibles o en preparación.** Los señados se habilitan con las señas (solo al cliente que señó).
+- **Pendiente:** señas, líneas de pago (PagoPresupuesto), aceptar o rechazar un presupuesto y el link público con `token_publico` (necesita una función `SECURITY DEFINER`, como el panel público).
+
+## Asistente interno (paso 8, semana 3)
+
+- **Claude Sonnet 5.5, esfuerzo `medium`**, con un bucle propio (no el tool runner del SDK): el bucle es el tema de la semana. Máximo 8 llamadas por mensaje del usuario.
+- **Cuatro herramientas:** `buscar_vehiculos` (con días en stock), `buscar_clientes`, `crear_cliente` y `crear_presupuesto`. `ver_ventas` queda para cuando existan las ventas.
+- **Ninguna herramienta recibe la agencia ni el usuario:** salen de la sesión. Si el modelo inventa un parámetro (por ejemplo, `agencia_id`), la validación lo rechaza.
+- **Las herramientas que escriben llaman a las funciones de los endpoints:** los permisos por rol están en un solo lugar. Un error vuelve al modelo como `is_error` con el mismo mensaje que daría la API. Un error inesperado vuelve como un aviso genérico, sin detalles internos.
+- **Datos mínimos al modelo:** el vendedor nunca recibe costos. De los clientes van el nombre y los últimos 3 dígitos del DNI: ni el DNI completo, ni el teléfono, ni el email.
+- **El system prompt y las herramientas son iguales para todos.** Fecha, usuario, rol y sucursal van en un bloque `<contexto>` en cada mensaje. Así el prefijo se puede cachear (semana 4) y no cambia a mitad de una conversación.
+- **El historial se guarda tal como lo devolvió la API**, incluidos los bloques de razonamiento con su firma: Sonnet 5.5 rechaza continuar una conversación cuyo historial se editó. Solo la continúa quien la empezó.
+- **La conversación no se guarda a medias:** si el bucle falla, el mensaje no queda en el historial. Si ya se había creado algo, el error lo dice.
+- **Crear un presupuesto no es enviarlo:** queda vigente y el usuario lo revisa y comparte el link. La confirmación previa la pide el system prompt; no hay un paso de aprobación obligatorio en el código.
+- **"Días en stock" se cuenta desde la carga en el sistema.** Si hace falta otra fecha de ingreso, se agrega al vehículo.
+- **Límite de 80 mensajes por conversación** (los de herramientas también cuentan). Resumir el historial queda para la semana 4.
+- **Pendiente:** borrar las conversaciones viejas (por ejemplo, a los 90 días). Tienen datos de clientes y quedan fuera de `uso_ia`, que no guarda contenido.
+- **Primer pedido medido con count_tokens:** unos 2.600 tokens de entrada (system más herramientas), antes de cualquier resultado.
+- **Primera prueba real (7/12/2026, `scripts/probar_asistente.py`):** las dos preguntas del entregable salieron bien. Fueron 5 llamadas, con 16.105 tokens de entrada y 649 de salida, por USD 0,039 la conversación. La entrada es el 83 % del costo. Es la línea de base para la semana 4.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.
