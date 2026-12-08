@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.17.0",
     "boto3>=1.44.19",
     "fastapi[standard]>=0.165.2",
+    "mcp>=2.3.0",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
     "pwdlib[argon2]>=0.4.2",

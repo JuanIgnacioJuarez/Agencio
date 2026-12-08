@@ -35,6 +35,7 @@ from app.schemas.presupuesto import PresupuestoCrear
 log = logging.getLogger(__name__)
 
 EN_STOCK = (EstadoVehiculo.DISPONIBLE, EstadoVehiculo.EN_PREPARACION, EstadoVehiculo.SENADO)
+ESCRITURAS = {"crear_cliente", "crear_presupuesto"}  # las que crean datos
 
 
 @dataclass(frozen=True)

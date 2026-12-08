@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.api.deps import DB, usuario_que_puede_cambiar_password
 from app.api.errores import conflicto_por_unicidad
@@ -63,16 +64,26 @@ def registrar_agencia(datos: AltaAgencia, db: DB) -> TokenSesion:
     return TokenSesion(access_token=crear_token(dueno.id, agencia_id), debe_cambiar_password=False)
 
 
+def verificar_credenciales(db: Session, email: str, password: str):
+    """La fila del usuario si el email y la contraseña son válidos y está activo; si no, None.
+
+    Tarda lo mismo exista o no el email. La usan el login y el servidor MCP.
+    """
+    fila = db.execute(
+        text("SELECT * FROM auth_buscar_usuario(:email)"), {"email": email}
+    ).one_or_none()
+    if fila is None:
+        verificar_password(password, HASH_FALSO)  # mismo tiempo de respuesta
+        return None
+    if not verificar_password(password, fila.password_hash) or not fila.activo:
+        return None
+    return fila
+
+
 @router.post("/login", response_model=TokenSesion)
 def login(datos: Login, db: DB) -> TokenSesion:
-    fila = db.execute(
-        text("SELECT * FROM auth_buscar_usuario(:email)"), {"email": datos.email}
-    ).one_or_none()
-
+    fila = verificar_credenciales(db, datos.email, datos.password)
     if fila is None:
-        verificar_password(datos.password, HASH_FALSO)  # mismo tiempo de respuesta
-        raise _CREDENCIALES_INVALIDAS
-    if not verificar_password(datos.password, fila.password_hash) or not fila.activo:
         raise _CREDENCIALES_INVALIDAS
 
     return TokenSesion(

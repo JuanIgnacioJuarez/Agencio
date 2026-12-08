@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # Resumir una conversación larga es una tarea simple: Haiku alcanza.
     modelo_resumen: str = "claude-haiku-5-5"
 
+    # Servidor MCP local (semana 6): con qué usuario de Agencio opera. Van en backend/.env,
+    # nunca en la configuración del cliente MCP ni en git.
+    mcp_email: str | None = None
+    mcp_password: str | None = None
+
     # Fotos. En local se guardan en una carpeta y las sirve la propia API; en producción,
     # en Cloudflare R2 (compatible con S3), servidas por el dominio público del bucket.
     almacen: Literal["local", "r2"] = "local"

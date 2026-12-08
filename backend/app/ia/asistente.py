@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.fechas import hoy
-from app.ia.herramientas import DEFINICIONES, ejecutar
+from app.ia.herramientas import DEFINICIONES, ESCRITURAS, ejecutar
 from app.ia.llamada import ErrorIA, pedir, texto_de
 from app.ia.resumen import resumir
 from app.models import Conversacion, Sucursal, Usuario
@@ -31,7 +31,6 @@ from app.models.enums import Rol
 FUNCION = "asistente"
 MAX_LLAMADAS = 8  # vueltas del bucle por cada mensaje del usuario
 MAX_MENSAJES = 40  # al llegar acá, la conversación se resume y sigue con el resumen
-ESCRITURAS = {"crear_cliente", "crear_presupuesto"}
 
 # Fijo para todos los usuarios y todas las conversaciones: lo que cambia (fecha, usuario,
 # rol) va en cada mensaje. Así el system prompt no invalida la caché ni cambia a mitad

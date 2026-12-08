@@ -135,9 +135,23 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Prueba real (8/12/2026, `probar_asistente --semana5`):** las dos preguntas salieron bien. Con la de stock filtró por permuta y precio, y aclaró que solo miró los publicados en USD. Con la de financiación respondió solo con el texto cargado y dijo qué datos faltan, sin inventarlos. Fueron 4 llamadas por USD 0,0167 (USD 0,0333 sin caché, −50 %).
 - **Se repite el fallo de caché de la semana 4:** la primera llamada de la segunda pregunta volvió a leer solo el prefijo fijo (3.095 tokens) y reescribió la conversación anterior (583). Pasa siempre al cambiar de turno del usuario, así que no es casualidad. Queda pendiente investigarlo con el diagnóstico de caché.
 
+## Servidor MCP y skill del proyecto (paso 11, semana 6)
+
+- **De práctica:** el alcance lo deja fuera de lo necesario para lanzar. Sirve para consultar y operar la agencia desde Claude Code o Claude Desktop.
+- **Local, por stdio** (`app/servidor_mcp.py`): lo lanza el cliente MCP como un proceso. Uno remoto por HTTP necesitaría OAuth; queda para después si hace falta.
+- **SDK `mcp` 2.3, API de bajo nivel:** las herramientas se arman con las mismas `DEFINICIONES` del asistente y se ejecutan con `ejecutar`. Una herramienta nueva aparece en los dos lados sin tocar el servidor, con los mismos permisos y los mismos datos mínimos.
+- **Opera como un usuario de Agencio:** `MCP_EMAIL` y `MCP_PASSWORD` en `backend/.env`, verificados con la misma función que el login (`verificar_credenciales`). La contraseña no va en la configuración del cliente. En cada llamada se relee el usuario: si lo desactivan o tiene que cambiar la contraseña, deja de andar.
+- **Anotaciones:** las herramientas de búsqueda se marcan `readOnlyHint`, para que el cliente pida confirmación solo en las que crean datos. Son pistas para el cliente; la seguridad está en el backend.
+- **Recurso `agencio://textos`:** los textos de la agencia en Markdown, para adjuntarlos como contexto sin que el modelo tenga que buscarlos.
+- **Sin costo de IA en Agencio:** el servidor no llama a Claude. El modelo lo pone el cliente, y lo que devuelven las herramientas le llega a ese modelo.
+- **Conexión:** el repo declara el servidor en `.mcp.json`, así que Claude Code lo ofrece al abrir el proyecto, sin instalar la herramienta de línea de comandos.
+- **Prueba real (8/12/2026):** desde una sesión de Claude Code, "¿qué autos tengo en stock?" devolvió los 3 vehículos de la agencia de prueba, con costo (dueño), días en stock y cuál acepta permuta. El servidor anda de punta a punta. La redacción la hace el modelo del cliente: dijo que el Gol Trend era "más reciente" aunque lleva 95 días. Ese tipo de error se mide con evals (semana 7).
+- **Skill del proyecto** (`.claude/skills/agencio-backend/`): convenciones del backend en `SKILL.md` y, en un archivo aparte, el paso a paso para agregar una herramienta. Claude Code carga la descripción siempre, el `SKILL.md` cuando la tarea es del backend, y el paso a paso solo si hay que agregar una herramienta (progressive disclosure).
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.
+7b. **Bloque de producto antes de producción (decidido el 8/12/2026):** al terminar la semana 5, el backend tenía la base, el stock y las funciones de IA, pero no el resto de la v1. Orden nuevo: semana 6 (MCP y Skills) → semana 7 (evals y seguridad) → **bloque de producto** → semana 8 (producción). El bloque de producto incluye frontend, panel público, señas, ventas y pagos, consignaciones, traslados y cambios de precio, notificaciones, métricas del dueño y PDF y link público de presupuestos. Así la demo final muestra un producto usable. Se corre la fecha de cierre sin saltear temas, como prevé el documento de proyecto.
 
 ## Entorno local
 

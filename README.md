@@ -97,6 +97,12 @@ uv run python -m scripts.probar_asistente              # --conservar para dejar 
 uv run python -m scripts.probar_asistente --semana5    # stock con permuta y textos de la agencia
 ```
 
+#### Servidor MCP (de práctica)
+
+`app/servidor_mcp.py` expone las herramientas del asistente (mismos permisos) y los textos de la agencia a Claude Code o Claude Desktop. Opera como un usuario de Agencio, que se configura en `backend/.env` (`MCP_EMAIL` y `MCP_PASSWORD`). El repo lo declara en `.mcp.json`, así que Claude Code lo ofrece solo al abrir una sesión en el proyecto (hay que aprobarlo la primera vez). En otro cliente, el comando es `uv --directory <ruta>/backend run python -m app.servidor_mcp`.
+
+El servidor no llama a Claude: no suma costo de IA en Agencio. Lo que devuelven las herramientas lo lee el modelo del cliente.
+
 #### Tasa de acierto de la carga rápida
 
 `evals/casos_carga_rapida.json` tiene 20 textos de ejemplo con los campos que se esperan. El script llama a la API real (unas 20 llamadas a Haiku, menos de un centavo de dólar) y guarda el informe en `evals/resultados/`:
@@ -114,6 +120,10 @@ Un campo que el caso no menciona tiene que venir vacío: así se mide también q
 - Se conectan como `agencio_app`, igual que la API, así prueban el aislamiento real.
 - `tests/test_rls.py`: una agencia no puede leer, crear, modificar ni borrar datos de otra.
 - `tests/test_rol_app.py`: el rol de la app no tiene privilegios y **toda tabla nueva** tiene RLS forzado con política. Si agregás una tabla y te olvidás de RLS, este test falla.
+
+## Skill del proyecto para Claude Code
+
+`.claude/skills/agencio-backend/` tiene las convenciones del backend y el paso a paso para agregar una herramienta al asistente. Claude Code la carga sola cuando la tarea es del backend.
 
 ## Frontend
 

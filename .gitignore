@@ -27,3 +27,6 @@ dist/
 # Editores
 .vscode/
 .idea/
+
+# Claude Code: la configuración local de cada uno no va al repo (la skill del proyecto sí)
+.claude/settings.local.json
