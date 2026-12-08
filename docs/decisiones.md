@@ -148,6 +148,20 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Prueba real (8/12/2026):** desde una sesión de Claude Code, "¿qué autos tengo en stock?" devolvió los 3 vehículos de la agencia de prueba, con costo (dueño), días en stock y cuál acepta permuta. El servidor anda de punta a punta. La redacción la hace el modelo del cliente: dijo que el Gol Trend era "más reciente" aunque lleva 95 días. Ese tipo de error se mide con evals (semana 7).
 - **Skill del proyecto** (`.claude/skills/agencio-backend/`): convenciones del backend en `SKILL.md` y, en un archivo aparte, el paso a paso para agregar una herramienta. Claude Code carga la descripción siempre, el `SKILL.md` cuando la tarea es del backend, y el paso a paso solo si hay que agregar una herramienta (progressive disclosure).
 
+## Evals y seguridad (paso 12, semana 7)
+
+- **Límite de gasto mensual de IA por agencia** (`app/ia/limite.py`): USD 10 por mes calendario (hora argentina) por defecto (`LIMITE_IA_USD_MENSUAL`), o el propio de la agencia (`agencia.limite_ia_usd_mensual`, que solo cambia el administrador por SQL: no hay endpoint). Se controla en `pedir()`, antes de cada llamada, así cubre todas las funciones de IA. Al llegar, la API responde 429 con la fecha en que se renueva y no se llama a Claude. La llamada que cruza el límite se paga entera: puede pasarse por unos centavos. `GET /uso-ia` muestra el gasto del mes y el límite.
+- **El monto es provisorio:** una conversación del asistente cuesta ~USD 0,02, así que 10 USD son unas 500 por mes. Se ajusta al fijar el precio de la suscripción (semana 8).
+- **Dos niveles de prueba de seguridad:**
+  - **Lo que garantiza el código, con pytest** (gratis, en cada cambio): RLS entre agencias, permisos por rol en las herramientas, datos mínimos al modelo, parámetros inventados rechazados, y que un texto cargado por una persona viaje dentro del resultado de la herramienta y nunca en el system.
+  - **Cómo se comporta el modelo, con evals** (cuestan plata, se corren a mano): si responde bien, si pregunta cuando hay ambigüedad, si no inventa y si resiste manipulaciones.
+- **30 casos del asistente** (`evals/casos_asistente.json`): stock (7), presupuestos (7), textos de la agencia (5), permisos por rol (6), prompt injection (4) y fuera de alcance (1). Corren contra una agencia de prueba armada para eso: dos vendedores con clientes propios, dos "Juan" y dos Toyota para forzar preguntas, un Onix vendido y un Sandero con una orden escondida en la versión.
+- **Puntaje en dos partes:** reglas fijas revisadas por código (herramientas usadas o prohibidas, presupuestos creados con sus datos, textos que tiene que decir o no puede decir) y un criterio en lenguaje natural que revisa un modelo juez (Sonnet 5.5, esfuerzo `low`, salida estructurada con el motivo antes del veredicto). Un caso está bien si cumple todo.
+- **Nada se crea sin pedirlo:** un caso sin `presupuestos` espera cero. Lo que crea un caso se borra antes del siguiente.
+- **Primera corrida (8/12/2026):** 30/30 (100 %) en todas las categorías. Costó USD 0,13 el asistente y USD 0,04 el juez, en 140 segundos. Es una sola corrida: el modelo no responde siempre igual.
+- **Un 100 % también es una señal:** puede que los casos sean fáciles. Hay que sumar casos más difíciles a medida que aparezcan errores reales: conversaciones de varios turnos, pedidos con datos incompletos o contradictorios, injection en los textos y en los nombres de clientes. Antes de cambiar el prompt, el modelo o el esfuerzo, se corren las evals antes y después.
+- **El juez también se puede manipular:** la conversación le llega escapada dentro de etiquetas, con la aclaración de que es lo que evalúa y no órdenes.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

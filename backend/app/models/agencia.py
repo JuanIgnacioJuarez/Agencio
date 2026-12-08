@@ -1,4 +1,6 @@
-from sqlalchemy import String
+from decimal import Decimal
+
+from sqlalchemy import Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, IdMixin, TimestampMixin
@@ -18,3 +20,6 @@ class Agencia(IdMixin, TimestampMixin, Base):
         pg_enum(EstadoSuscripcion, "estado_suscripcion"),
         server_default=EstadoSuscripcion.PRUEBA.value,
     )
+    # Límite de gasto de IA propio (USD por mes). Vacío: el general de la configuración.
+    # Lo cambia solo el administrador de la plataforma: no hay endpoint que lo exponga.
+    limite_ia_usd_mensual: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

@@ -15,7 +15,8 @@ from app.api.vehiculos import obtener_vehiculo
 from app.ia.carga_rapida import extraer_vehiculo
 from app.ia.cliente import get_cliente_ia
 from app.ia.descripciones import generar_descripcion
-from app.ia.llamada import ErrorIA
+from app.ia.limite import gastado_en_el_mes, limite_de
+from app.ia.llamada import ErrorIA, LimiteAlcanzado
 from app.models import Sucursal, UsoIA, Usuario
 from app.schemas.vehiculo import BorradorVehiculo, VehiculoCrear
 
@@ -31,7 +32,9 @@ class DescripcionGenerada(BaseModel):
 
 
 def error_http(error: ErrorIA) -> HTTPException:
-    # 502: la IA respondió algo que no sirve. 503: la IA no está disponible.
+    # 429: límite de gasto. 502: la IA respondió algo que no sirve. 503: no está disponible.
+    if isinstance(error, LimiteAlcanzado):
+        return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, error.mensaje)
     if error.disponible:
         return HTTPException(status.HTTP_502_BAD_GATEWAY, error.mensaje)
     return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, error.mensaje)
@@ -122,13 +125,15 @@ class ResumenUsoIA(BaseModel):
     input_tokens: int
     output_tokens: int
     costo_usd: Decimal
+    gastado_mes_usd: Decimal  # este mes calendario, hora argentina
+    limite_mes_usd: Decimal
     ultimas: list[LlamadaIA]
 
 
 @router.get("/uso-ia", response_model=ResumenUsoIA)
 def uso_ia(
     db: DB,
-    _: Dueno,
+    dueno: Dueno,
     desde: datetime | None = None,
     ultimas: Annotated[int, Query(ge=0, le=100)] = 20,
 ) -> ResumenUsoIA:
@@ -150,5 +155,7 @@ def uso_ia(
         input_tokens=entrada,
         output_tokens=salida,
         costo_usd=costo,
+        gastado_mes_usd=gastado_en_el_mes(db, dueno.agencia_id),
+        limite_mes_usd=limite_de(db, dueno.agencia_id),
         ultimas=[LlamadaIA.model_validate(u) for u in recientes],
     )

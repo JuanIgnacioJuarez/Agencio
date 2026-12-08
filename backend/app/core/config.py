@@ -1,5 +1,6 @@
 """Configuración de la app, leída de variables de entorno o del archivo .env."""
 
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
@@ -31,6 +32,10 @@ class Settings(BaseSettings):
     modelo_asistente: str = "claude-sonnet-5-5"
     # Resumir una conversación larga es una tarea simple: Haiku alcanza.
     modelo_resumen: str = "claude-haiku-5-5"
+
+    # Límite de gasto de IA por agencia y por mes, en USD (semana 7). Una conversación del
+    # asistente cuesta ~USD 0,02: 10 USD son unas 500. Se revisa al fijar el precio.
+    limite_ia_usd_mensual: Decimal = Decimal("10")
 
     # Servidor MCP local (semana 6): con qué usuario de Agencio opera. Van en backend/.env,
     # nunca en la configuración del cliente MCP ni en git.

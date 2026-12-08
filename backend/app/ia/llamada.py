@@ -12,6 +12,7 @@ import anthropic
 from sqlalchemy.orm import Session
 
 from app.ia.costos import costo_usd
+from app.ia.limite import gastado_en_el_mes, limite_de, proximo_mes
 from app.models import UsoIA, Usuario
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,10 @@ class ErrorIA(Exception):
         super().__init__(mensaje)
         self.mensaje = mensaje
         self.disponible = disponible
+
+
+class LimiteAlcanzado(ErrorIA):
+    """La agencia llegó a su límite de gasto mensual de IA: no se llama a la API."""
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,14 @@ def pedir(
     El uso se registra aunque la respuesta no sirva (rechazo o corte por max_tokens):
     esos tokens también se cobran.
     """
+    limite = limite_de(db, usuario.agencia_id)
+    if gastado_en_el_mes(db, usuario.agencia_id) >= limite:
+        log.warning("IA %s: agencia %s en su límite mensual", funcion, usuario.agencia_id)
+        raise LimiteAlcanzado(
+            f"La agencia llegó al límite mensual de uso de IA (USD {limite:.2f}). "
+            f"Se renueva el {proximo_mes()}"
+        )
+
     inicio = time.perf_counter()
     try:
         respuesta = cliente.messages.create(model=modelo, **parametros)

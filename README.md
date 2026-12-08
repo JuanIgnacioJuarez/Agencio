@@ -59,7 +59,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes |
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
-| `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia |
+| `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |
 
 - El login busca al usuario con la función `auth_buscar_usuario`, que corre como el rol acotado `agencio_auth`: es la única forma de leer un usuario sin tener la agencia fijada.
 - El token solo lleva usuario y agencia. El rol y si el usuario sigue activo se leen de la base en cada request.
@@ -102,6 +102,19 @@ uv run python -m scripts.probar_asistente --semana5    # stock con permuta y tex
 `app/servidor_mcp.py` expone las herramientas del asistente (mismos permisos) y los textos de la agencia a Claude Code o Claude Desktop. Opera como un usuario de Agencio, que se configura en `backend/.env` (`MCP_EMAIL` y `MCP_PASSWORD`). El repo lo declara en `.mcp.json`, así que Claude Code lo ofrece solo al abrir una sesión en el proyecto (hay que aprobarlo la primera vez). En otro cliente, el comando es `uv --directory <ruta>/backend run python -m app.servidor_mcp`.
 
 El servidor no llama a Claude: no suma costo de IA en Agencio. Lo que devuelven las herramientas lo lee el modelo del cliente.
+
+#### Evals del asistente
+
+`evals/casos_asistente.json` tiene 30 casos: stock, presupuestos, textos, permisos por rol, prompt injection y alcance. El script arma una agencia de prueba, corre cada caso por la API real, puntúa con reglas fijas y con un modelo juez, y guarda el informe en `evals/resultados/`. Cuesta alrededor de USD 0,50:
+
+```bash
+uv run python -m evals.asistente                      # todos
+uv run python -m evals.asistente permisos injection   # por categoría o por id
+```
+
+#### Límite de gasto de IA
+
+Cada agencia tiene un límite mensual (USD 10 por defecto, `LIMITE_IA_USD_MENSUAL`). Al llegar, las funciones de IA responden 429 hasta el mes siguiente.
 
 #### Tasa de acierto de la carga rápida
 
