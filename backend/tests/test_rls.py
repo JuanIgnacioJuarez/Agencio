@@ -20,6 +20,7 @@ from app.models import (
     FotoVehiculo,
     Presupuesto,
     Sucursal,
+    TextoAgencia,
     Usuario,
     Vehiculo,
 )
@@ -42,6 +43,7 @@ TABLAS = {
     Cliente: Cliente.agencia_id,
     Presupuesto: Presupuesto.agencia_id,
     Conversacion: Conversacion.agencia_id,
+    TextoAgencia: TextoAgencia.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 

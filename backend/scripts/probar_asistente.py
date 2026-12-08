@@ -1,10 +1,12 @@
 """Prueba el asistente interno contra la API real de Claude (cuesta unos centavos de dólar).
 
-    uv run python -m scripts.probar_asistente
+    uv run python -m scripts.probar_asistente              # preguntas de la semana 3
+    uv run python -m scripts.probar_asistente --semana5    # stock y textos de la agencia
 
 Crea una agencia de prueba en la base de desarrollo con tres autos (dos con más de 90
-días en stock) y una clienta, hace las dos preguntas del entregable de la semana 3 en
-una misma conversación, muestra las respuestas, las herramientas usadas y el costo de
+días en stock) y una clienta, hace las dos preguntas del entregable de la semana 3 (o,
+con --semana5, carga textos de la agencia y hace las de la semana 5) en una misma
+conversación, muestra las respuestas, las herramientas usadas y el costo de
 cada llamada, y borra la agencia al terminar (con --conservar la deja para mirarla).
 
 El costo "sin caché" se calcula con los mismos tokens cobrados a precio completo: es lo
@@ -23,6 +25,18 @@ from app.core.config import get_settings
 from app.ia.costos import costo_usd
 from app.main import app
 
+# Semana 5: una consulta de stock (con permuta) y otra sobre los textos de la agencia.
+PREGUNTAS_SEMANA_5 = [
+    "¿Tenemos algún auto que acepte permuta por menos de USD 16.000?",
+    "Un cliente pregunta si financiamos y en cuántas cuotas. ¿Qué le digo?",
+]
+
+TEXTOS = [
+    ("Financiación", "Créditos prendarios de hasta 48 cuotas con el Banco Nación."),
+    ("Garantía", "Todos los usados tienen 3 meses de garantía de motor y caja."),
+    ("Horarios", "Lunes a viernes de 9 a 18 y sábados de 9 a 13."),
+]
+
 PREGUNTAS = [
     "¿Qué autos llevan más de 90 días en stock?",
     "Armale un presupuesto del que lleva más días a Ana Pérez, válido por 10 días.",
@@ -40,6 +54,7 @@ AUTOS = [  # (marca, modelo, versión, año, km, precio USD, días en stock)
 
 def main() -> None:
     conservar = "--conservar" in sys.argv
+    semana5 = "--semana5" in sys.argv
     slug = f"prueba-asistente-{uuid.uuid4().hex[:6]}"
     dueno = create_engine(get_settings().migrations_database_url)
     with TestClient(app) as api:
@@ -81,6 +96,7 @@ def main() -> None:
                         "moneda_precio": "USD",
                         "costo": str(int(int(precio) * 0.8)),
                         "moneda_costo": "USD",
+                        "recibe_permuta": semana5 and modelo == "Gol Trend",
                     },
                 )
                 vehiculo.raise_for_status()
@@ -96,7 +112,13 @@ def main() -> None:
             ).raise_for_status()
 
             conversacion_id = None
-            for pregunta in PREGUNTAS:
+            if semana5:
+                for titulo, contenido in TEXTOS:
+                    api.post(
+                        "/textos", headers=headers, json={"titulo": titulo, "contenido": contenido}
+                    ).raise_for_status()
+
+            for pregunta in PREGUNTAS_SEMANA_5 if semana5 else PREGUNTAS:
                 print(f"\n> {pregunta}")
                 cuerpo = {"mensaje": pregunta, "conversacion_id": conversacion_id}
                 respuesta = api.post("/asistente", headers=headers, json=cuerpo)
@@ -114,7 +136,7 @@ def main() -> None:
             for p in presupuestos:
                 print(f"   {p['moneda']} {p['precio']}, vence {p['fecha_vencimiento']}")
 
-            informe(dueno, slug)
+            informe(dueno, slug, linea_de_base=not semana5)
         finally:
             if conservar:
                 print(f"\nAgencia conservada: {slug} (dueno@{slug}.com / clave-de-prueba)")
@@ -123,7 +145,7 @@ def main() -> None:
                     conn.execute(text("DELETE FROM agencia WHERE slug = :s"), {"s": slug})
 
 
-def informe(dueno, slug: str) -> None:
+def informe(dueno, slug: str, linea_de_base: bool) -> None:
     """Tokens y costo de cada llamada, leídos de uso_ia (como dueño de las tablas)."""
     with dueno.connect() as conn:
         filas = conn.execute(
@@ -150,8 +172,9 @@ def informe(dueno, slug: str) -> None:
     if sin_cache:
         ahorro = 1 - costo / sin_cache
         print(f"Los mismos tokens sin caché:     USD {sin_cache:.4f}  (ahorro {ahorro:.0%})")
-    print(f"Línea de base de la semana 3:    USD {LINEA_DE_BASE:.4f}  ", end="")
-    print(f"(ahorro {1 - costo / LINEA_DE_BASE:.0%})")
+    if linea_de_base:  # solo comparable con las mismas preguntas
+        print(f"Línea de base de la semana 3:    USD {LINEA_DE_BASE:.4f}  ", end="")
+        print(f"(ahorro {1 - costo / LINEA_DE_BASE:.0%})")
 
 
 if __name__ == "__main__":

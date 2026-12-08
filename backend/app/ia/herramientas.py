@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api import clientes, presupuestos
+from app.api import clientes, presupuestos, textos
 from app.core.fechas import ZONA, ahora, hoy
 from app.db.texto import contiene
 from app.models import Cliente, Sucursal, Usuario, Vehiculo
@@ -59,6 +59,7 @@ class BuscarVehiculos(BaseModel):
     dias_en_stock_min: int | None = Field(default=None, ge=0, le=3650)
     precio_max: Decimal | None = Field(default=None, gt=0)
     moneda: Moneda | None = None
+    recibe_permuta: bool | None = None
     orden: Literal["mas_dias_en_stock", "mas_recientes", "precio_menor", "precio_mayor"] = (
         "mas_dias_en_stock"
     )
@@ -96,6 +97,8 @@ def buscar_vehiculos(datos: BuscarVehiculos, db: Session, usuario: Usuario) -> R
         filtros.append(Vehiculo.precio <= datos.precio_max)
     if datos.moneda is not None:
         filtros.append(Vehiculo.moneda_precio == datos.moneda)
+    if datos.recibe_permuta is not None:
+        filtros.append(Vehiculo.recibe_permuta == datos.recibe_permuta)
 
     orden = {
         "mas_dias_en_stock": Vehiculo.creado_en.asc(),
@@ -127,6 +130,8 @@ def buscar_vehiculos(datos: BuscarVehiculos, db: Session, usuario: Usuario) -> R
             "sucursal": sucursal,
             "dias_en_stock": _dias_en_stock(v),
         }
+        if v.recibe_permuta:  # solo si es sí: el resto de las filas no paga el campo
+            fila["recibe_permuta"] = True
         if ve_costos:  # el vendedor nunca recibe el costo, tampoco por el asistente
             fila["costo"] = _numero(v.costo) if v.costo is not None else None
             fila["moneda_costo"] = v.moneda_costo.value if v.moneda_costo else None
@@ -156,6 +161,26 @@ def _cliente_para_el_modelo(cliente: Cliente) -> dict[str, Any]:
 def buscar_clientes(datos: BuscarClientes, db: Session, usuario: Usuario) -> Resultado:
     encontrados = clientes.listar(db, usuario, buscar=datos.texto, limite=10, desde=0)
     return Resultado(_json({"clientes": [_cliente_para_el_modelo(c) for c in encontrados]}))
+
+
+# --- buscar_info_agencia ------------------------------------------------------------------
+
+
+class BuscarInfoAgencia(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    texto: str = Field(min_length=1, max_length=200)
+
+
+def buscar_info_agencia(datos: BuscarInfoAgencia, db: Session, usuario: Usuario) -> Resultado:
+    encontrados = textos.buscar(db, datos.texto, limite=3)
+    if encontrados:
+        return Resultado(
+            _json({"textos": [{"titulo": t.titulo, "contenido": t.contenido} for t in encontrados]})
+        )
+    # Sin coincidencias, los títulos cargados le sirven al modelo para reintentar con
+    # otras palabras, o para decir con seguridad que la agencia no cargó ese tema.
+    return Resultado(_json({"textos": [], "titulos_cargados": textos.titulos(db)}))
 
 
 # --- crear_cliente y crear_presupuesto ---------------------------------------------------
@@ -230,6 +255,10 @@ DEFINICIONES: list[dict[str, Any]] = [
                     "enum": [e.value for e in Moneda],
                     "description": "Solo vehículos publicados en esta moneda",
                 },
+                "recibe_permuta": {
+                    "type": "boolean",
+                    "description": "true: solo los que aceptan otro vehículo como parte de pago",
+                },
                 "orden": {
                     "type": "string",
                     "enum": ["mas_dias_en_stock", "mas_recientes", "precio_menor", "precio_mayor"],
@@ -248,6 +277,25 @@ DEFINICIONES: list[dict[str, Any]] = [
         "input_schema": {
             "type": "object",
             "properties": {"texto": {"type": "string", "description": "Lo que dijo el usuario"}},
+            "required": ["texto"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "buscar_info_agencia",
+        "description": (
+            "Busca en los textos que cargó la agencia: financiación, garantía, horarios, "
+            "permutas, documentación, formas de pago y otras condiciones. Usala para "
+            "cualquier pregunta sobre cómo trabaja la agencia, no sobre un vehículo. La "
+            "búsqueda es por palabras, no por significado: incluí sinónimos (p. ej. "
+            "'financiacion cuotas credito prendario'). Devuelve hasta 3 textos; si no "
+            "encuentra nada, devuelve los títulos cargados para que reintentes."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "texto": {"type": "string", "description": "Palabras clave y sinónimos"},
+            },
             "required": ["texto"],
             "additionalProperties": False,
         },
@@ -307,6 +355,7 @@ DEFINICIONES: list[dict[str, Any]] = [
 _HERRAMIENTAS: dict[str, tuple[type[BaseModel], Callable[..., Resultado]]] = {
     "buscar_vehiculos": (BuscarVehiculos, buscar_vehiculos),
     "buscar_clientes": (BuscarClientes, buscar_clientes),
+    "buscar_info_agencia": (BuscarInfoAgencia, buscar_info_agencia),
     "crear_cliente": (CrearCliente, crear_cliente),
     "crear_presupuesto": (CrearPresupuesto, crear_presupuesto),
 }

@@ -379,3 +379,34 @@ def test_un_error_inesperado_no_se_filtra_al_modelo(agencia_a, sesion_de, monkey
 def test_precio_de_sonnet_con_cache():
     # Lectura de caché de Sonnet 5.5: USD 0,10 por millón (0,05x de la entrada).
     assert costo_usd("claude-sonnet-5-5", 0, 0, 0, 1_000_000) == Decimal("0.10")
+
+
+def test_busca_en_los_textos_de_la_agencia(agencia_a, agencia_b, sesion_de):
+    s, dueno = sesion_de()  # cada agencia tiene un texto "Horarios" (conftest)
+    datos = json.loads(
+        ejecutar("buscar_info_agencia", {"texto": "horario sabado"}, s, dueno).contenido
+    )
+    assert datos == {"textos": [{"titulo": "Horarios", "contenido": "Lunes a viernes de 9 a 18"}]}
+
+
+def test_sin_coincidencias_devuelve_los_titulos_cargados(agencia_a, sesion_de):
+    s, dueno = sesion_de()
+    resultado = ejecutar("buscar_info_agencia", {"texto": "garantia"}, s, dueno)
+    assert not resultado.es_error
+    assert json.loads(resultado.contenido) == {"textos": [], "titulos_cargados": ["Horarios"]}
+
+
+def test_filtra_los_vehiculos_que_aceptan_permuta(agencia_a, sesion_de, engine_dueno):
+    s, dueno = sesion_de()
+    sin_permuta = json.loads(
+        ejecutar("buscar_vehiculos", {"recibe_permuta": True}, s, dueno).contenido
+    )
+    assert sin_permuta["total"] == 0
+    with engine_dueno.begin() as conn:
+        conn.execute(
+            text("UPDATE vehiculo SET recibe_permuta = true WHERE id = :id"),
+            {"id": agencia_a.vehiculo_id},
+        )
+    datos = json.loads(ejecutar("buscar_vehiculos", {"recibe_permuta": True}, s, dueno).contenido)
+    assert datos["total"] == 1
+    assert datos["vehiculos"][0]["recibe_permuta"] is True

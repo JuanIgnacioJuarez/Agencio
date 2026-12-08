@@ -57,6 +57,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST /vehiculos/{id}/descripcion` | todos | Borrador del texto de venta con Claude Haiku (no se guarda solo) |
 | `GET/POST/PATCH /clientes` | todos | Clientes; el vendedor solo ve y edita los suyos. Búsqueda por nombre, DNI o teléfono |
 | `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes |
+| `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia |
 
@@ -84,7 +85,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 - Los tests usan un cliente falso: no gastan tokens ni necesitan clave.
 - **Carga rápida** (`app/ia/carga_rapida.py`): usa salidas estructuradas (`output_config.format`), así la respuesta siempre es un JSON con el esquema pedido. Después, el código aplica las reglas que el esquema no puede expresar (año posible, carrocería según el tipo, etc.).
 
-- **Asistente interno** (`app/ia/asistente.py` y `app/ia/herramientas.py`): Claude Sonnet 5.5 con cuatro herramientas (`buscar_vehiculos`, `buscar_clientes`, `crear_cliente`, `crear_presupuesto`). Las herramientas que escriben llaman a los mismos endpoints de la API, así que aplican los mismos permisos. La conversación se guarda en la tabla `conversacion` y solo la puede continuar quien la empezó.
+- **Asistente interno** (`app/ia/asistente.py` y `app/ia/herramientas.py`): Claude Sonnet 5.5 con cinco herramientas (`buscar_vehiculos`, `buscar_clientes`, `buscar_info_agencia`, `crear_cliente`, `crear_presupuesto`). Las herramientas que escriben llaman a los mismos endpoints de la API, así que aplican los mismos permisos. La conversación se guarda en la tabla `conversacion` y solo la puede continuar quien la empezó.
 - **Ahorro de tokens:** el asistente usa prompt caching (herramientas + system fijos y la conversación), así cada vuelta del bucle paga completo solo lo nuevo. Una conversación de más de 40 mensajes se resume con Haiku (`app/ia/resumen.py`) y sigue. Detalle y mediciones en `docs/decisiones.md`.
 
 #### Probar el asistente con la API real
@@ -93,6 +94,7 @@ Crea una agencia de prueba en la base de desarrollo, hace las dos preguntas del 
 
 ```bash
 uv run python -m scripts.probar_asistente              # --conservar para dejar la agencia
+uv run python -m scripts.probar_asistente --semana5    # stock con permuta y textos de la agencia
 ```
 
 #### Tasa de acierto de la carga rápida

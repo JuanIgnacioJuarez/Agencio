@@ -6,7 +6,17 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import asistente, auth, clientes, equipo, fotos, ia, presupuestos, vehiculos
+from app.api import (
+    asistente,
+    auth,
+    clientes,
+    equipo,
+    fotos,
+    ia,
+    presupuestos,
+    textos,
+    vehiculos,
+)
 from app.core.config import get_settings
 from app.db.session import get_db
 
@@ -19,6 +29,7 @@ app.include_router(fotos.router)
 app.include_router(ia.router)
 app.include_router(clientes.router)
 app.include_router(presupuestos.router)
+app.include_router(textos.router)
 app.include_router(asistente.router)
 
 # En desarrollo las fotos se guardan en una carpeta y las sirve la API. En producción

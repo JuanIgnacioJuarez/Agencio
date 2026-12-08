@@ -47,6 +47,7 @@ from app.models import (  # noqa: E402
     FotoVehiculo,
     Presupuesto,
     Sucursal,
+    TextoAgencia,
     Usuario,
     Vehiculo,
 )
@@ -127,6 +128,11 @@ def crear_agencia(nombre: str) -> DatosAgencia:
         cliente = Cliente(**datos_cliente(agencia_id, usuario.id))
         s.add_all([datos_foto(agencia_id, vehiculo.id), cliente])
         s.add(Conversacion(agencia_id=agencia_id, usuario_id=usuario.id, mensajes=[]))
+        s.add(
+            TextoAgencia(
+                agencia_id=agencia_id, titulo="Horarios", contenido="Lunes a viernes de 9 a 18"
+            )
+        )
         s.flush()
         s.add(
             Presupuesto(

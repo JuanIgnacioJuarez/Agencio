@@ -84,7 +84,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 ## Asistente interno (paso 8, semana 3)
 
 - **Claude Sonnet 5.5, esfuerzo `medium`**, con un bucle propio (no el tool runner del SDK): el bucle es el tema de la semana. Máximo 8 llamadas por mensaje del usuario.
-- **Cuatro herramientas:** `buscar_vehiculos` (con días en stock), `buscar_clientes`, `crear_cliente` y `crear_presupuesto`. `ver_ventas` queda para cuando existan las ventas.
+- **Cuatro herramientas:** `buscar_vehiculos` (con días en stock), `buscar_clientes`, `crear_cliente` y `crear_presupuesto`. `ver_ventas` queda para cuando existan las ventas. En la semana 5 se sumó `buscar_info_agencia`.
 - **Ninguna herramienta recibe la agencia ni el usuario:** salen de la sesión. Si el modelo inventa un parámetro (por ejemplo, `agencia_id`), la validación lo rechaza.
 - **Las herramientas que escriben llaman a las funciones de los endpoints:** los permisos por rol están en un solo lugar. Un error vuelve al modelo como `is_error` con el mismo mensaje que daría la API. Un error inesperado vuelve como un aviso genérico, sin detalles internos.
 - **Datos mínimos al modelo:** el vendedor nunca recibe costos. De los clientes van el nombre y los últimos 3 dígitos del DNI: ni el DNI completo, ni el teléfono, ni el email.
@@ -121,6 +121,19 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
   **Ahorro: 54 %** (meta: 50 %). Los mismos tokens de esta corrida sin caché habrían costado USD 0,0388, así que el ahorro no depende de que el modelo haya hecho menos.
 - **En qué se va ahora:** escribir en la caché, el 57 % (USD 0,0103; 2.633 tokens son el prefijo fijo en la primera llamada); la salida, el 36 % (USD 0,0064); leer, apenas el 7 %. Con el prefijo fijo ya en la caché por otra conversación de los últimos 5 minutos, la conversación costaría unos USD 0,012 (−70 %).
 - **Algo para revisar:** la primera llamada de la segunda pregunta leyó solo el prefijo fijo (2.633) y reescribió toda la conversación anterior (691), en vez de leerla. Dentro de cada pregunta la caché anduvo bien. Sospecha: al empezar un turno nuevo del usuario, la API trata distinto los bloques de razonamiento del turno anterior. Cuesta menos de USD 0,001 por pregunta; se investiga con el diagnóstico de caché (`cache-diagnosis`) si las conversaciones reales son largas.
+
+## Textos de la agencia y búsqueda (paso 10, semana 5)
+
+- **Alcance:** la semana 5 se aplica al asistente interno, según la hoja de ruta del documento de proyecto. El asistente del panel público queda para después (sección 4 del documento), aunque el plan de estudio lo proponga para esta semana.
+- **Entidad nueva, `TextoAgencia`** (no estaba en el modelo de datos): título (único por agencia, hasta 80 caracteres) y contenido (hasta 3.000), con RLS. El dueño carga, edita y borra (`/textos`); todos los leen. Hasta 30 textos por agencia.
+- **Búsqueda de texto completo de PostgreSQL, no RAG con embeddings.** Cada agencia tiene pocos textos cortos, los datos no salen de la base (Ley 25.326) y no suma otro proveedor ni otra clave. Queda la opción de pasar a embeddings (pgvector + Voyage AI) si aparecen textos largos o muchas preguntas que no se encuentran por palabras.
+- **Cómo busca:** una columna `tsvector` calculada por la base (diccionario `spanish`, sin tildes con `translate`, el título pesa más que el contenido) con índice GIN. La pregunta se parte en palabras unidas con OR y se ordena por `ts_rank`. Solo letras y números llegan a `to_tsquery`: la sintaxis de búsqueda no se puede inyectar.
+- **El límite, a la vista:** encuentra raíces ("cuota" → "cuotas"), no sinónimos ("préstamo" no encuentra "crédito"). Lo compensa el modelo: la descripción de la herramienta le pide que agregue sinónimos, y si no encuentra nada recibe los títulos cargados para reintentar o decir que el tema no está cargado.
+- **`buscar_info_agencia`** devuelve hasta 3 textos completos. El system prompt pide responder solo con lo que dicen y, si el tema no está, sugerir que el dueño lo cargue, sin completar con lo "habitual".
+- **Stock:** `buscar_vehiculos` filtra por `recibe_permuta` y lo muestra solo en los que aceptan permuta, para no pagar el campo en cada fila. La búsqueda de stock sigue siendo SQL con filtros: es dato estructurado.
+- **Costo:** el prefijo fijo (herramientas + system) pasó de 2.578 a 3.031 tokens (`count_tokens`). Con la caché, se lee al 5 % del precio.
+- **Prueba real (8/12/2026, `probar_asistente --semana5`):** las dos preguntas salieron bien. Con la de stock filtró por permuta y precio, y aclaró que solo miró los publicados en USD. Con la de financiación respondió solo con el texto cargado y dijo qué datos faltan, sin inventarlos. Fueron 4 llamadas por USD 0,0167 (USD 0,0333 sin caché, −50 %).
+- **Se repite el fallo de caché de la semana 4:** la primera llamada de la segunda pregunta volvió a leer solo el prefijo fijo (3.095 tokens) y reescribió la conversación anterior (583). Pasa siempre al cambiar de turno del usuario, así que no es casualidad. Queda pendiente investigarlo con el diagnóstico de caché.
 
 ## Hoja de ruta
 
