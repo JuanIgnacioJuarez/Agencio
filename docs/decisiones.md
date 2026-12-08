@@ -79,7 +79,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Fechas en hora argentina** (`app/core/fechas.py`): el servidor puede estar en UTC, y a las 22 h de Mendoza en UTC ya es el día siguiente.
 - **Un presupuesto vigente cuya fecha pasó se muestra "vencido"** al leerlo, sin un proceso que lo actualice.
 - **Solo se presupuestan vehículos disponibles o en preparación.** Los señados se habilitan con las señas (solo al cliente que señó).
-- **Pendiente:** señas, líneas de pago (PagoPresupuesto), aceptar o rechazar un presupuesto y el link público con `token_publico` (necesita una función `SECURITY DEFINER`, como el panel público).
+- **Pendiente:** señas, líneas de pago (PagoPresupuesto) y aceptar o rechazar un presupuesto. El link público con `token_publico` se hizo en el bloque de producto, paso 1.
 
 ## Asistente interno (paso 8, semana 3)
 
@@ -161,6 +161,27 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Primera corrida (8/12/2026):** 30/30 (100 %) en todas las categorías. Costó USD 0,13 el asistente y USD 0,04 el juez, en 140 segundos. Es una sola corrida: el modelo no responde siempre igual.
 - **Un 100 % también es una señal:** puede que los casos sean fáciles. Hay que sumar casos más difíciles a medida que aparezcan errores reales: conversaciones de varios turnos, pedidos con datos incompletos o contradictorios, injection en los textos y en los nombres de clientes. Antes de cambiar el prompt, el modelo o el esfuerzo, se corren las evals antes y después.
 - **El juez también se puede manipular:** la conversación le llega escapada dentro de etiquetas, con la aclaración de que es lo que evalúa y no órdenes.
+
+## Panel público y link del presupuesto (bloque de producto, paso 1)
+
+- **Dos roles acotados, como el login (6d y 6e):** `agencio_catalogo` para el catálogo y el detalle, y `agencio_link` para el link del presupuesto. Sin login y sin `BYPASSRLS`. La app solo puede ejecutar las funciones `publico_*`, que corren como esos roles (`SECURITY DEFINER`). La app no puede hacer `SET ROLE` a ellos. Reemplaza la "vista o consulta dedicada" de la decisión 6.
+- **Dos capas de protección:**
+  - **Permisos por columna:** los roles solo pueden leer columnas públicas. Costo, patente, origen, apellido, DNI y contacto del cliente, email del usuario y de la agencia no están otorgados. Una función con un error recibiría "permission denied", no el dato.
+  - **Políticas por fila propias de cada rol:** el catálogo ve solo vehículos `disponible` de agencias que no estén pausadas, y sus fotos. El link ve solo el presupuesto cuyo token fija la función en `app.token_presupuesto`, y lo que ese presupuesto referencia (vehículo, fotos, nombre del cliente y del vendedor, sucursal, agencia). Al terminar, la función borra el token de la transacción.
+- **Dos roles y no uno:** el link tiene que mostrar el vehículo aunque esté en preparación o ya no esté disponible, y el catálogo no. Con un solo rol, la política del vehículo tendría que dejar ver más de lo que el catálogo necesita.
+- **Las funciones devuelven filas; la API decide qué mostrar** (vencido, no disponible, pausado), donde se prueba más fácil.
+- **Rutas:** `/publico/agencias/{slug}`, `/publico/agencias/{slug}/vehiculos`, `/publico/agencias/{slug}/vehiculos/{id}` y `/publico/presupuestos/{token}`. Las URL lindas (`agencio.com.ar/<slug>`) son del frontend.
+- **Slugs reservados:** como el catálogo vive en `agencio.com.ar/<slug>`, el registro rechaza nombres de páginas de la plataforma (`login`, `panel`, `p`, `api`, etc.; lista en `app/schemas/auth.py`).
+- **404 igual para todo:** un vehículo que no existe, de otra agencia o no disponible responden lo mismo, así no se puede averiguar qué hay en el stock interno. Un token con formato inválido no llega a la base.
+- **Filtros con SQL** dentro de `publico_catalogo`: tipo, marca, rango de precio, año, combustible, transmisión y carrocería, combinables. El **rango de precio exige moneda**: no hay cotización en el panel, así que solo se comparan precios en la misma moneda. Orden: recientes (por defecto), precio menor o mayor (agrupando por moneda). Hasta 48 por página, con el total.
+- **Marcas para el filtro:** `GET /publico/agencias/{slug}` devuelve las marcas con algo publicado, además del nombre, logo, WhatsApp y si está pausada.
+- **WhatsApp:** el de la sucursal del vehículo; si no tiene, el de la agencia. El frontend arma el link de `wa.me`.
+- **Pausa** (suscripción en `solo_lectura` o `cancelada`; `en_gracia` sigue publicada): el catálogo queda vacío y el detalle da 404, por la política de la base. El encabezado de la agencia dice `pausada: true` para que el frontend muestre el aviso con su WhatsApp. El link del presupuesto responde `pausado`.
+- **Qué muestra el link** (en este orden): `pausado`; `aceptado` (con los datos); `no_disponible` si fue rechazado; `vencido` si pasó la fecha (hora argentina, igual que el panel interno); `no_disponible` si el vehículo se vendió o se retiró; si no, `vigente` (con los datos). Salvo vigente y aceptado, solo va el contacto de la agencia, sin datos del presupuesto.
+- **Datos personales en el link:** solo el nombre de pila del cliente (sin apellido, DNI ni contacto) y el nombre del vendedor, porque el link se puede reenviar. Las observaciones del presupuesto se muestran: el vendedor las escribe para el cliente.
+- **Un presupuesto de un vehículo en preparación se ve en el link,** aunque el catálogo no lo muestre: el cliente ya lo está negociando.
+- **Pendiente para las señas (paso 3):** un vehículo señado por otro cliente tiene que dejar el link en `no_disponible`. Hoy no puede pasar porque las señas no existen.
+- **Pendiente para la semana 8:** límite de pedidos por IP en las rutas públicas (contra scraping), caché de las respuestas del catálogo y que el recibo del webhook de Mercado Pago cambie `estado_suscripcion`, que es lo que pausa el panel.
 
 ## Hoja de ruta
 

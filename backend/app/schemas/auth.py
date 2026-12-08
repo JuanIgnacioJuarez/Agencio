@@ -1,10 +1,39 @@
 import uuid
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.enums import Rol
 
 Password = Field(min_length=8, max_length=128)
+
+# El catálogo vive en agencio.com.ar/<slug>: una agencia no puede tomar el nombre de una
+# página de la plataforma.
+SLUGS_RESERVADOS = frozenset(
+    {
+        "admin",
+        "agencio",
+        "api",
+        "app",
+        "assets",
+        "ayuda",
+        "contacto",
+        "docs",
+        "login",
+        "media",
+        "p",
+        "panel",
+        "precios",
+        "presupuesto",
+        "presupuestos",
+        "privacidad",
+        "publico",
+        "registro",
+        "soporte",
+        "static",
+        "terminos",
+        "www",
+    }
+)
 
 
 class Login(BaseModel):
@@ -41,6 +70,13 @@ class AltaAgencia(BaseModel):
     dueno_nombre: str = Field(min_length=2, max_length=120)
     dueno_email: EmailStr
     dueno_password: str = Password
+
+    @field_validator("slug")
+    @classmethod
+    def _slug_libre(cls, valor: str) -> str:
+        if valor in SLUGS_RESERVADOS:
+            raise ValueError("Ese nombre está reservado por la plataforma: elegí otro")
+        return valor
 
 
 class UsuarioSalida(BaseModel):

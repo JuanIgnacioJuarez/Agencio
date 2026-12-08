@@ -60,10 +60,15 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |
+| `GET /publico/agencias/{slug}` | sin sesión | Encabezado del catálogo: nombre, logo, WhatsApp, si está pausada y marcas publicadas |
+| `GET /publico/agencias/{slug}/vehiculos` | sin sesión | Catálogo de vehículos disponibles con filtros (tipo, marca, moneda y precio, año, combustible, transmisión, carrocería) |
+| `GET /publico/agencias/{slug}/vehiculos/{id}` | sin sesión | Detalle público con fotos, sucursal y WhatsApp |
+| `GET /publico/presupuestos/{token}` | sin sesión | Link del presupuesto compartido: datos si está vigente o aceptado; si no, el aviso y el contacto |
 
 - El login busca al usuario con la función `auth_buscar_usuario`, que corre como el rol acotado `agencio_auth`: es la única forma de leer un usuario sin tener la agencia fijada.
 - El token solo lleva usuario y agencia. El rol y si el usuario sigue activo se leen de la base en cada request.
 - Un vendedor nuevo tiene que cambiar la contraseña inicial antes de poder operar.
+- El panel público y el link del presupuesto no tienen sesión: leen con funciones `publico_*` que corren como los roles `agencio_catalogo` y `agencio_link`. Esos roles solo pueden leer columnas públicas (nunca costo, patente ni datos de clientes) y, por políticas propias, solo vehículos disponibles o el presupuesto del token pedido.
 
 ### Fotos
 

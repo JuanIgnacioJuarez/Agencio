@@ -14,6 +14,7 @@ from app.api import (
     fotos,
     ia,
     presupuestos,
+    publico,
     textos,
     vehiculos,
 )
@@ -31,6 +32,7 @@ app.include_router(clientes.router)
 app.include_router(presupuestos.router)
 app.include_router(textos.router)
 app.include_router(asistente.router)
+app.include_router(publico.router)
 
 # En desarrollo las fotos se guardan en una carpeta y las sirve la API. En producción
 # están en R2 y las sirve Cloudflare: la API no las toca.
