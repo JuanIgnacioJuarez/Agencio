@@ -51,6 +51,11 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
+| `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene presupuestos |
+| `POST/GET /vehiculos/{id}/traslados` | todos | Traslado a otra sucursal · historial de traslados |
+| `GET /vehiculos/{id}/precios` | todos | Historial de cambios de precio |
+| `GET /notificaciones` · `GET /notificaciones/resumen` | todos | Avisos propios (costo pendiente, cambio de precio de un vendedor) · cantidad sin leer |
+| `POST /notificaciones/{id}/leida` · `POST /notificaciones/leidas` | todos | Marcar una o todas como leídas |
 | `GET/POST /vehiculos/{id}/fotos` | todos | Fotos del vehículo; la primera es la portada (hasta 20) |
 | `PUT /vehiculos/{id}/fotos/{foto}/portada` · `PUT .../fotos/orden` · `DELETE .../fotos/{foto}` | todos | Portada, orden y borrado (solo con el vehículo editable) |
 | `POST /vehiculos/carga-rapida` | todos | Texto libre → borrador de vehículo con lo que falta completar (no se guarda solo) |

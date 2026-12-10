@@ -179,3 +179,27 @@ class BorradorVehiculo(BaseModel):
     moneda_precio: Moneda | None
     recibe_permuta: bool | None
     patente: str | None
+
+
+class Traslado(BaseModel):
+    sucursal_destino_id: uuid.UUID
+
+
+class MovimientoSalida(BaseModel):
+    id: uuid.UUID
+    sucursal_origen_id: uuid.UUID
+    sucursal_destino_id: uuid.UUID
+    usuario_id: uuid.UUID
+    usuario_nombre: str
+    fecha: datetime
+
+
+class CambioPrecioSalida(BaseModel):
+    id: uuid.UUID
+    precio_anterior: Decimal
+    moneda_anterior: Moneda
+    precio_nuevo: Decimal
+    moneda_nueva: Moneda
+    usuario_id: uuid.UUID
+    usuario_nombre: str
+    fecha: datetime

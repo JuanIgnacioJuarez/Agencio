@@ -15,9 +15,12 @@ from app.core.config import get_settings
 from app.db.session import fijar_agencia
 from app.models import (
     Agencia,
+    CambioPrecio,
     Cliente,
     Conversacion,
     FotoVehiculo,
+    MovimientoVehiculo,
+    Notificacion,
     Presupuesto,
     Sucursal,
     TextoAgencia,
@@ -44,6 +47,9 @@ TABLAS = {
     Presupuesto: Presupuesto.agencia_id,
     Conversacion: Conversacion.agencia_id,
     TextoAgencia: TextoAgencia.agencia_id,
+    MovimientoVehiculo: MovimientoVehiculo.agencia_id,
+    CambioPrecio: CambioPrecio.agencia_id,
+    Notificacion: Notificacion.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -153,13 +159,18 @@ def test_no_se_pueden_modificar_filas_de_otra_agencia(sesion, agencia_a, agencia
 
 @MODELOS
 def test_no_se_pueden_borrar_filas_de_otra_agencia(sesion, agencia_a, agencia_b, modelo):
+    fijar_agencia(sesion, agencia_b.agencia_id)
+    antes = contar(sesion, modelo)
+    assert antes > 0
+    sesion.commit()
+
     fijar_agencia(sesion, agencia_a.agencia_id)
     resultado = sesion.execute(delete(modelo).where(TABLAS[modelo] == agencia_b.agencia_id))
     assert resultado.rowcount == 0
     sesion.commit()
 
     fijar_agencia(sesion, agencia_b.agencia_id)
-    assert contar(sesion, modelo) == 1
+    assert contar(sesion, modelo) == antes
 
 
 def test_no_se_puede_pasar_una_fila_propia_a_otra_agencia(sesion, agencia_a, agencia_b):
@@ -261,4 +272,48 @@ def test_el_email_de_usuario_es_unico_en_toda_la_plataforma(
         )
     )
     with pytest.raises(IntegrityError, match="uq_usuario_email"):
+        sesion.flush()
+
+
+@pytest.mark.parametrize(
+    ("ajena", "restriccion"),
+    [
+        ("vehiculo_id", "fk_movimiento_vehiculo_misma_agencia"),
+        ("sucursal_destino_id", "fk_movimiento_destino_misma_agencia"),
+        ("usuario_id", "fk_movimiento_usuario_misma_agencia"),
+    ],
+)
+def test_un_traslado_no_puede_apuntar_a_datos_de_otra_agencia(
+    sesion, agencia_a, agencia_b, ajena, restriccion
+):
+    a, b = agencia_a, agencia_b
+    fijar_agencia(sesion, a.agencia_id)
+    otra_sucursal = Sucursal(agencia_id=a.agencia_id, nombre="Sur", direccion="x")
+    sesion.add(otra_sucursal)
+    sesion.flush()
+    datos = {
+        "agencia_id": a.agencia_id,
+        "vehiculo_id": a.vehiculo_id,
+        "sucursal_origen_id": otra_sucursal.id,
+        "sucursal_destino_id": a.sucursal_id,
+        "usuario_id": a.usuario_id,
+    }
+    datos[ajena] = getattr(b, ajena.replace("_destino", ""))
+    sesion.add(MovimientoVehiculo(**datos))
+    with pytest.raises(IntegrityError, match=restriccion):
+        sesion.flush()
+
+
+def test_una_notificacion_no_puede_ir_a_un_usuario_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Notificacion(
+            agencia_id=agencia_a.agencia_id,
+            usuario_id=agencia_b.usuario_id,
+            tipo="costo_pendiente",
+            vehiculo_id=agencia_a.vehiculo_id,
+            mensaje="x",
+        )
+    )
+    with pytest.raises(IntegrityError, match="fk_notificacion_usuario_misma_agencia"):
         sesion.flush()

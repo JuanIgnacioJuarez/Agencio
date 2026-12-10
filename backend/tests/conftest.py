@@ -42,16 +42,19 @@ from alembic import command  # noqa: E402
 from app.db.session import SessionLocal, fijar_agencia  # noqa: E402
 from app.models import (  # noqa: E402
     Agencia,
+    CambioPrecio,
     Cliente,
     Conversacion,
     FotoVehiculo,
+    MovimientoVehiculo,
+    Notificacion,
     Presupuesto,
     Sucursal,
     TextoAgencia,
     Usuario,
     Vehiculo,
 )
-from app.models.enums import Rol  # noqa: E402
+from app.models.enums import Rol, TipoNotificacion  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -138,6 +141,37 @@ def crear_agencia(nombre: str) -> DatosAgencia:
             Presupuesto(
                 **datos_presupuesto(agencia_id, sucursal.id, vehiculo.id, cliente.id, usuario.id)
             )
+        )
+        # Historial y avisos: un traslado necesita una segunda sucursal.
+        norte = Sucursal(agencia_id=agencia_id, nombre="Norte", direccion="Las Heras 500")
+        s.add(norte)
+        s.flush()
+        s.add_all(
+            [
+                MovimientoVehiculo(
+                    agencia_id=agencia_id,
+                    vehiculo_id=vehiculo.id,
+                    sucursal_origen_id=norte.id,
+                    sucursal_destino_id=sucursal.id,
+                    usuario_id=usuario.id,
+                ),
+                CambioPrecio(
+                    agencia_id=agencia_id,
+                    vehiculo_id=vehiculo.id,
+                    usuario_id=usuario.id,
+                    precio_anterior=Decimal("19000"),
+                    moneda_anterior="USD",
+                    precio_nuevo=Decimal("18500"),
+                    moneda_nueva="USD",
+                ),
+                Notificacion(
+                    agencia_id=agencia_id,
+                    usuario_id=usuario.id,
+                    tipo=TipoNotificacion.CAMBIO_PRECIO,
+                    vehiculo_id=vehiculo.id,
+                    mensaje="Cambio de precio",
+                ),
+            ]
         )
         s.flush()
         s.commit()

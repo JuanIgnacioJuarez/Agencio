@@ -3,21 +3,45 @@
 Permisos (docs, "Roles y permisos"):
 - Ver el stock: dueño y vendedor. El vendedor nunca recibe el costo.
 - Cargar y editar: dueño y vendedor; el vendedor no puede cargar ni cambiar el costo.
-- Archivar: solo el dueño.
+- Archivar y borrar: solo el dueño. El borrado real, solo si no tiene presupuestos
+  (y, cuando existan, señas ni ventas).
+- Trasladar entre sucursales: dueño y vendedor. Cada traslado queda registrado.
+
+Cada cambio de precio queda en CambioPrecio; si lo hace un vendedor, se avisa al dueño.
+Un vehículo propio sin costo genera un aviso de costo pendiente.
 """
 
+import logging
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import exists, select
 
+from app.almacenamiento import Almacen, get_almacen
 from app.api.deps import DB, Dueno, UsuarioActual
 from app.api.equipo import obtener_sucursal
-from app.models import Usuario, Vehiculo
+from app.api.notificaciones import (
+    avisar_cambio_de_precio,
+    avisar_costo_pendiente,
+    necesita_costo,
+    precio_legible,
+    resolver_costo_pendiente,
+)
+from app.models import (
+    CambioPrecio,
+    FotoVehiculo,
+    MovimientoVehiculo,
+    Presupuesto,
+    Usuario,
+    Vehiculo,
+)
 from app.models.enums import EstadoVehiculo, Rol, TipoVehiculo
 from app.schemas.vehiculo import (
     ESTADOS_EDITABLES,
+    CambioPrecioSalida,
+    MovimientoSalida,
+    Traslado,
     VehiculoCrear,
     VehiculoDueno,
     VehiculoEditar,
@@ -25,9 +49,13 @@ from app.schemas.vehiculo import (
     validar_reglas_vehiculo,
 )
 
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/vehiculos", tags=["vehículos"])
 
 CAMPOS_DE_COSTO = {"costo", "moneda_costo"}
+# Señado se puede trasladar (por ejemplo, para entregarlo); vendido y retirado, no.
+ESTADOS_TRASLADABLES = ESTADOS_EDITABLES | {EstadoVehiculo.SENADO}
 CAMPOS_DEL_MODELO = set(VehiculoCrear.model_fields) - {"sucursal_id"}
 # Campos que la base no acepta vacíos: en una edición no se pueden mandar como null.
 CAMPOS_OBLIGATORIOS = {
@@ -96,9 +124,11 @@ def crear(datos: VehiculoCrear, db: DB, usuario: UsuarioActual):
     obtener_sucursal(db, datos.sucursal_id)
     vehiculo = Vehiculo(agencia_id=usuario.agencia_id, **datos.model_dump())
     db.add(vehiculo)
+    db.flush()  # trae el id, que va en el aviso
+    if necesita_costo(vehiculo):
+        avisar_costo_pendiente(db, usuario, vehiculo)
     db.commit()
     db.refresh(vehiculo)  # devuelve los valores como quedaron en la base
-    # Pendiente (cuando exista Notificación): avisar al dueño si queda sin costo.
     return para(usuario, vehiculo)
 
 
@@ -129,18 +159,41 @@ def editar(vehiculo_id: uuid.UUID, datos: VehiculoEditar, db: DB, usuario: Usuar
     except ValueError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
 
+    faltaba_costo = necesita_costo(vehiculo)
+    precio_antes, moneda_antes = vehiculo.precio, vehiculo.moneda_precio
+    legible_antes = precio_legible(vehiculo)
     for campo, valor in cambios.items():
         setattr(vehiculo, campo, valor)
+
+    if (vehiculo.precio, vehiculo.moneda_precio) != (precio_antes, moneda_antes):
+        db.add(
+            CambioPrecio(
+                agencia_id=usuario.agencia_id,
+                vehiculo_id=vehiculo.id,
+                usuario_id=usuario.id,
+                precio_anterior=precio_antes,
+                moneda_anterior=moneda_antes,
+                precio_nuevo=vehiculo.precio,
+                moneda_nueva=vehiculo.moneda_precio,
+            )
+        )
+        if usuario.rol != Rol.DUENO:
+            avisar_cambio_de_precio(db, usuario, vehiculo, legible_antes, precio_legible(vehiculo))
+
+    # El aviso se crea cuando empieza a faltar el costo, no en cada edición.
+    if not necesita_costo(vehiculo):
+        resolver_costo_pendiente(db, vehiculo.id)
+    elif not faltaba_costo:
+        avisar_costo_pendiente(db, usuario, vehiculo)
+
     db.commit()
     db.refresh(vehiculo)
-    # Pendiente (cuando existan CambioPrecio y Notificación): registrar el cambio de
-    # precio y avisar al dueño si lo hizo un vendedor.
     return para(usuario, vehiculo)
 
 
 @router.delete("/{vehiculo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def archivar(vehiculo_id: uuid.UUID, db: DB, _: Dueno) -> None:
-    """Archiva el vehículo (pasa a retirado). El borrado real llega con señas y ventas."""
+    """Archiva el vehículo (pasa a retirado). Para borrarlo del todo, /definitivo."""
     vehiculo = obtener_vehiculo(db, vehiculo_id)
     if vehiculo.estado in {EstadoVehiculo.SENADO, EstadoVehiculo.VENDIDO}:
         raise HTTPException(
@@ -148,4 +201,113 @@ def archivar(vehiculo_id: uuid.UUID, db: DB, _: Dueno) -> None:
             f"Un vehículo {vehiculo.estado.value} no se puede archivar",
         )
     vehiculo.estado = EstadoVehiculo.RETIRADO
+    resolver_costo_pendiente(db, vehiculo.id)  # ya no está a la venta
     db.commit()
+
+
+@router.delete("/{vehiculo_id}/definitivo", status_code=status.HTTP_204_NO_CONTENT)
+def borrar(
+    vehiculo_id: uuid.UUID,
+    db: DB,
+    _: Dueno,
+    almacen: Annotated[Almacen, Depends(get_almacen)],
+) -> None:
+    """Borra el vehículo con sus fotos, traslados, cambios de precio y avisos.
+
+    Sirve para corregir una carga por error. Si ya tiene operaciones, se archiva.
+    """
+    vehiculo = obtener_vehiculo(db, vehiculo_id)
+    # Pendiente: sumar señas y ventas cuando existan (pasos 3 y 4 del bloque de producto).
+    if db.scalar(select(exists().where(Presupuesto.vehiculo_id == vehiculo.id))):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "El vehículo tiene presupuestos: no se puede borrar, archivalo",
+        )
+    rutas = db.scalars(select(FotoVehiculo.ruta).where(FotoVehiculo.vehiculo_id == vehiculo.id))
+    rutas = list(rutas)
+    db.delete(vehiculo)  # la base borra en cascada fotos, historial y avisos
+    db.commit()
+    # Primero la fila, después los archivos: lo peor es un archivo huérfano.
+    for ruta in rutas:
+        try:
+            almacen.borrar(ruta)
+        except Exception:
+            log.exception("No se pudo borrar el archivo %s; queda huérfano", ruta)
+
+
+# --- Traslados y precios --------------------------------------------------------------
+
+
+@router.post("/{vehiculo_id}/traslados", response_model=VehiculoDueno | VehiculoVendedor)
+def trasladar(vehiculo_id: uuid.UUID, datos: Traslado, db: DB, usuario: UsuarioActual):
+    vehiculo = obtener_vehiculo(db, vehiculo_id)
+    if vehiculo.estado not in ESTADOS_TRASLADABLES:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Un vehículo {vehiculo.estado.value} no se puede trasladar",
+        )
+    destino = obtener_sucursal(db, datos.sucursal_destino_id)
+    if destino.id == vehiculo.sucursal_id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "El vehículo ya está en esa sucursal"
+        )
+    db.add(
+        MovimientoVehiculo(
+            agencia_id=usuario.agencia_id,
+            vehiculo_id=vehiculo.id,
+            sucursal_origen_id=vehiculo.sucursal_id,
+            sucursal_destino_id=destino.id,
+            usuario_id=usuario.id,
+        )
+    )
+    vehiculo.sucursal_id = destino.id
+    db.commit()
+    db.refresh(vehiculo)
+    return para(usuario, vehiculo)
+
+
+@router.get("/{vehiculo_id}/traslados", response_model=list[MovimientoSalida])
+def historial_de_traslados(vehiculo_id: uuid.UUID, db: DB, _: UsuarioActual):
+    obtener_vehiculo(db, vehiculo_id)
+    filas = db.execute(
+        select(MovimientoVehiculo, Usuario.nombre)
+        .join(Usuario, Usuario.id == MovimientoVehiculo.usuario_id)
+        .where(MovimientoVehiculo.vehiculo_id == vehiculo_id)
+        .order_by(MovimientoVehiculo.creado_en.desc(), MovimientoVehiculo.id)
+    )
+    return [
+        MovimientoSalida(
+            id=m.id,
+            sucursal_origen_id=m.sucursal_origen_id,
+            sucursal_destino_id=m.sucursal_destino_id,
+            usuario_id=m.usuario_id,
+            usuario_nombre=nombre,
+            fecha=m.creado_en,
+        )
+        for m, nombre in filas
+    ]
+
+
+@router.get("/{vehiculo_id}/precios", response_model=list[CambioPrecioSalida])
+def historial_de_precios(vehiculo_id: uuid.UUID, db: DB, _: UsuarioActual):
+    """El precio de venta es público: lo ven el dueño y los vendedores."""
+    obtener_vehiculo(db, vehiculo_id)
+    filas = db.execute(
+        select(CambioPrecio, Usuario.nombre)
+        .join(Usuario, Usuario.id == CambioPrecio.usuario_id)
+        .where(CambioPrecio.vehiculo_id == vehiculo_id)
+        .order_by(CambioPrecio.creado_en.desc(), CambioPrecio.id)
+    )
+    return [
+        CambioPrecioSalida(
+            id=c.id,
+            precio_anterior=c.precio_anterior,
+            moneda_anterior=c.moneda_anterior,
+            precio_nuevo=c.precio_nuevo,
+            moneda_nueva=c.moneda_nueva,
+            usuario_id=c.usuario_id,
+            usuario_nombre=nombre,
+            fecha=c.creado_en,
+        )
+        for c, nombre in filas
+    ]

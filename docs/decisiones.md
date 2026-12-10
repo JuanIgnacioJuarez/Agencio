@@ -34,7 +34,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - A mano solo se pone `disponible` o `en_preparacion`. `senado` y `vendido` los ponen las operaciones; `retirado`, el archivado (solo dueño).
 - Un vehículo señado, vendido o retirado no se edita.
 - La sucursal no se cambia en la edición: se hará con un traslado que queda registrado en MovimientoVehículo.
-- Pendiente cuando existan esas tablas: registrar CambioPrecio, notificar al dueño (costo pendiente y cambio de precio de un vendedor) y el borrado real sin señas, presupuestos ni ventas.
+- Pendiente cuando existan esas tablas: registrar CambioPrecio, notificar al dueño (costo pendiente y cambio de precio de un vendedor) y el borrado real sin señas, presupuestos ni ventas. Hecho en el bloque de producto, paso 2.
 
 ## IA (paso 5)
 
@@ -182,6 +182,20 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Un presupuesto de un vehículo en preparación se ve en el link,** aunque el catálogo no lo muestre: el cliente ya lo está negociando.
 - **Pendiente para las señas (paso 3):** un vehículo señado por otro cliente tiene que dejar el link en `no_disponible`. Hoy no puede pasar porque las señas no existen.
 - **Pendiente para la semana 8:** límite de pedidos por IP en las rutas públicas (contra scraping), caché de las respuestas del catálogo y que el recibo del webhook de Mercado Pago cambie `estado_suscripcion`, que es lo que pausa el panel.
+
+## Traslados, cambios de precio y notificaciones (bloque de producto, paso 2)
+
+- **Traslados:** `POST /vehiculos/{id}/traslados` con la sucursal de destino. Los hacen el dueño y el vendedor, entre cualquier sucursal, y cada uno queda en `MovimientoVehiculo` con quién lo hizo. Se puede trasladar un vehículo disponible, en preparación o señado (por ejemplo, para entregarlo); vendido o retirado, no. La edición sigue sin cambiar la sucursal: el campo se ignora.
+- **Cambios de precio:** cada cambio del precio o de su moneda queda en `CambioPrecio`, lo haga quien lo haga. Guarda **la moneda anterior y la nueva** (el modelo tenía una sola): un cambio de ARS a USD no se puede leer con una. Mandar el mismo precio no registra nada.
+- **Historiales a la vista de los dos roles:** `GET /vehiculos/{id}/traslados` y `GET /vehiculos/{id}/precios`, con el nombre de quien lo hizo. El precio de venta no es un dato privado.
+- **La fecha de cada registro es `creado_en`:** no se repite en otra columna `fecha`. La API la devuelve como `fecha`.
+- **Notificaciones**, siempre a cada dueño activo de la agencia:
+  - **Costo pendiente:** cuando un vehículo propio (compra o permuta) queda sin costo, lo cargue quien lo cargue (también el dueño, como recordatorio). Se crea cuando empieza a faltar el costo (alta, o una edición que lo saca o pasa de consignación a compra), no en cada edición. Se marca leída sola cuando se carga el costo, cuando pasa a consignación o cuando se archiva.
+  - **Cambio de precio hecho por un vendedor**, con el precio anterior y el nuevo en formato argentino ("USD 18.500 → USD 17.900"). Los cambios del dueño no avisan.
+- **El mensaje se arma al crear la notificación** y queda guardado. Si después cambia el vehículo, el aviso dice lo que pasó en ese momento.
+- **Endpoints:** `GET /notificaciones` (solo las propias, `?solo_no_leidas=true`), `GET /notificaciones/resumen` (cantidad sin leer, para la campanita), `POST /notificaciones/{id}/leida` y `POST /notificaciones/leidas` (todas). La de otro usuario responde 404.
+- **Borrado real:** `DELETE /vehiculos/{id}/definitivo`, solo el dueño, directo (no hace falta archivar antes). Sirve para corregir una carga por error. Si el vehículo tiene presupuestos responde 409 y pide archivarlo. La base borra en cascada fotos, traslados, cambios de precio y avisos; los archivos de las fotos se borran después del commit (lo peor es un archivo huérfano). `DELETE /vehiculos/{id}` sigue siendo archivar.
+- **Pendiente:** sumar señas y ventas a la condición del borrado real cuando existan (pasos 3 y 4).
 
 ## Hoja de ruta
 

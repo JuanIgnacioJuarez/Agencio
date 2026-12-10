@@ -122,3 +122,8 @@ class EstadoPresupuesto(StrEnum):
     VENCIDO = "vencido"
     ACEPTADO = "aceptado"
     RECHAZADO = "rechazado"
+
+
+class TipoNotificacion(StrEnum):
+    COSTO_PENDIENTE = "costo_pendiente"
+    CAMBIO_PRECIO = "cambio_precio"
