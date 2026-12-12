@@ -16,6 +16,7 @@ from app.models.enums import (
     Color,
     Combustible,
     Moneda,
+    TipoPago,
     TipoVehiculo,
     Transmision,
 )
@@ -95,6 +96,18 @@ class ContactoAgencia(BaseModel):
     whatsapp: str | None
 
 
+class PagoPublico(BaseModel):
+    tipo: TipoPago
+    monto: Decimal
+    moneda: Moneda
+    detalle: str | None
+
+
+class SenaPublica(BaseModel):
+    monto: Decimal
+    moneda: Moneda
+
+
 class DetallePresupuesto(BaseModel):
     precio: Decimal
     moneda: Moneda
@@ -108,6 +121,11 @@ class DetallePresupuesto(BaseModel):
     sucursal_direccion: str
     vehiculo: DatosVehiculoPublico
     fotos: list[str]
+    cotizacion_usd: Decimal | None
+    sena: SenaPublica | None
+    pagos: list[PagoPublico]
+    # El precio menos la seña, en la moneda del precio.
+    saldo: Decimal
 
 
 class PresupuestoPublico(BaseModel):

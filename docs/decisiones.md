@@ -79,7 +79,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Fechas en hora argentina** (`app/core/fechas.py`): el servidor puede estar en UTC, y a las 22 h de Mendoza en UTC ya es el día siguiente.
 - **Un presupuesto vigente cuya fecha pasó se muestra "vencido"** al leerlo, sin un proceso que lo actualice.
 - **Solo se presupuestan vehículos disponibles o en preparación.** Los señados se habilitan con las señas (solo al cliente que señó).
-- **Pendiente:** señas, líneas de pago (PagoPresupuesto) y aceptar o rechazar un presupuesto. El link público con `token_publico` se hizo en el bloque de producto, paso 1.
+- **Pendiente:** señas, líneas de pago (PagoPresupuesto) y aceptar o rechazar un presupuesto. El link público con `token_publico` se hizo en el bloque de producto, paso 1; lo demás, en el paso 3.
 
 ## Asistente interno (paso 8, semana 3)
 
@@ -180,7 +180,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Qué muestra el link** (en este orden): `pausado`; `aceptado` (con los datos); `no_disponible` si fue rechazado; `vencido` si pasó la fecha (hora argentina, igual que el panel interno); `no_disponible` si el vehículo se vendió o se retiró; si no, `vigente` (con los datos). Salvo vigente y aceptado, solo va el contacto de la agencia, sin datos del presupuesto.
 - **Datos personales en el link:** solo el nombre de pila del cliente (sin apellido, DNI ni contacto) y el nombre del vendedor, porque el link se puede reenviar. Las observaciones del presupuesto se muestran: el vendedor las escribe para el cliente.
 - **Un presupuesto de un vehículo en preparación se ve en el link,** aunque el catálogo no lo muestre: el cliente ya lo está negociando.
-- **Pendiente para las señas (paso 3):** un vehículo señado por otro cliente tiene que dejar el link en `no_disponible`. Hoy no puede pasar porque las señas no existen.
+- **Señado por otro cliente** (hecho en el paso 3): si el vehículo está señado y el presupuesto no lleva la seña, el link muestra `no_disponible`.
 - **Pendiente para la semana 8:** límite de pedidos por IP en las rutas públicas (contra scraping), caché de las respuestas del catálogo y que el recibo del webhook de Mercado Pago cambie `estado_suscripcion`, que es lo que pausa el panel.
 
 ## Traslados, cambios de precio y notificaciones (bloque de producto, paso 2)
@@ -195,7 +195,23 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **El mensaje se arma al crear la notificación** y queda guardado. Si después cambia el vehículo, el aviso dice lo que pasó en ese momento.
 - **Endpoints:** `GET /notificaciones` (solo las propias, `?solo_no_leidas=true`), `GET /notificaciones/resumen` (cantidad sin leer, para la campanita), `POST /notificaciones/{id}/leida` y `POST /notificaciones/leidas` (todas). La de otro usuario responde 404.
 - **Borrado real:** `DELETE /vehiculos/{id}/definitivo`, solo el dueño, directo (no hace falta archivar antes). Sirve para corregir una carga por error. Si el vehículo tiene presupuestos responde 409 y pide archivarlo. La base borra en cascada fotos, traslados, cambios de precio y avisos; los archivos de las fotos se borran después del commit (lo peor es un archivo huérfano). `DELETE /vehiculos/{id}` sigue siendo archivar.
-- **Pendiente:** sumar señas y ventas a la condición del borrado real cuando existan (pasos 3 y 4).
+- **Pendiente:** sumar las ventas a la condición del borrado real cuando existan (paso 4). Las señas se sumaron en el paso 3.
+
+## Señas y presupuestos completos (bloque de producto, paso 3)
+
+- **Seña** (`/senas`): monto con su moneda, fecha (hora argentina) y vencimiento en días (1 a 90, 7 por defecto); la fecha de vencimiento la calcula la base. Se pueden señar vehículos disponibles o en preparación. Registrarla pasa el vehículo a `senado`.
+- **Una sola seña vigente por vehículo,** garantizada por un índice único parcial en la base. Además, el alta bloquea la fila del vehículo (`SELECT ... FOR UPDATE`) para que dos señas simultáneas esperen su turno en vez de chocar.
+- **Permisos como los presupuestos:** el dueño ve y cierra todas; el vendedor, solo las suyas, y solo seña a sus clientes. Una ajena da 404.
+- **Vencida se muestra, no se guarda:** una seña vigente con la fecha pasada sale con `vencida: true`. No cambia sola de estado hasta que haya procesos programados (semana 8).
+- **Cerrar una seña** (`/senas/{id}/devolver` o `/perder`): solo si está vigente. El vehículo vuelve a `disponible`, y los presupuestos vigentes armados con esa seña pasan a `rechazado`, porque descuentan una plata que ya no está. `aplicada` la pone la venta (paso 4).
+- **Presupuesto de un vehículo señado:** solo al cliente que señó. Lleva la seña (`sena_id`, se toma sola) y la respuesta trae el `saldo` = precio − seña. Si la seña supera el precio, 422.
+- **Cotización del dólar en el presupuesto** (`cotizacion_usd`, pesos por dólar, cargada a mano, igual que en la venta): obligatoria solo si la seña o algún pago está en otra moneda que el precio. Si falta, 422 con un mensaje que lo pide.
+- **Forma de pago opcional** (`pagos`, hasta 10 líneas: contado, transferencia, financiado o permuta, con su moneda y un detalle). Si se detalla, las líneas más la seña tienen que sumar el precio, y la seña entra sola como línea (no se carga a mano). Sin forma de pago no se guardan líneas.
+- **Cuentas con dinero** en `app/core/dinero.py`, para reusar en las ventas: siempre `Decimal`, cada conversión se redondea al centavo (mitad hacia arriba). Al validar la suma se acepta un centavo de diferencia por cada línea convertida, por ese redondeo.
+- **Las líneas de pago tienen `orden`:** se guardan en la misma transacción, con el mismo `creado_en`, y hay que mostrarlas en el orden en que se cargaron.
+- **Aceptar o rechazar** (`/presupuestos/{id}/aceptar` o `/rechazar`): solo un presupuesto vigente, y la respuesta es definitiva. No se acepta uno vencido ni el de un vehículo vendido, retirado o señado por otro cliente; rechazar se puede aunque haya vencido. Aceptar no reserva el vehículo (eso lo hace la seña) ni lo vende (paso 4).
+- **El link público** muestra la seña, la forma de pago y el saldo. El rol `agencio_link` recibe permiso sobre esas columnas, con políticas que solo dejan ver la seña y las líneas del presupuesto del token.
+- **Asistente:** `crear_presupuesto` funciona con vehículos señados (al cliente que señó) y su resultado trae la seña y el saldo. La definición de la herramienta no cambió: no recibe forma de pago ni cotización. Si la seña está en otra moneda, el asistente recibe el error que pide la cotización y se lo dice al usuario. Sumar esos campos cambia el prefijo cacheado y pide correr las evals antes y después: queda para cuando haga falta.
 
 ## Hoja de ruta
 

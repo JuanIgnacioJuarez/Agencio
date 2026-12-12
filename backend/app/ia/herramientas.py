@@ -210,6 +210,9 @@ def crear_presupuesto(datos: CrearPresupuesto, db: Session, usuario: Usuario) ->
         "vence": p.fecha_vencimiento.isoformat(),
         "estado": p.estado.value,
     }
+    if p.sena is not None:  # vehículo señado por este cliente: la seña se descuenta
+        resumen["sena"] = {"monto": _numero(p.sena.monto), "moneda": p.sena.moneda.value}
+        resumen["saldo"] = _numero(p.saldo)
     return Resultado(_json(resumen), creado_id=str(p.id))
 
 

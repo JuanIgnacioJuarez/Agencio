@@ -127,3 +127,18 @@ class EstadoPresupuesto(StrEnum):
 class TipoNotificacion(StrEnum):
     COSTO_PENDIENTE = "costo_pendiente"
     CAMBIO_PRECIO = "cambio_precio"
+
+
+class EstadoSena(StrEnum):
+    VIGENTE = "vigente"
+    APLICADA = "aplicada"
+    DEVUELTA = "devuelta"
+    PERDIDA = "perdida"
+
+
+class TipoPago(StrEnum):
+    CONTADO = "contado"
+    TRANSFERENCIA = "transferencia"
+    FINANCIADO = "financiado"
+    PERMUTA = "permuta"
+    SENA = "sena"

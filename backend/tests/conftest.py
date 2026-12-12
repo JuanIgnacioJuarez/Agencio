@@ -48,7 +48,9 @@ from app.models import (  # noqa: E402
     FotoVehiculo,
     MovimientoVehiculo,
     Notificacion,
+    PagoPresupuesto,
     Presupuesto,
+    Sena,
     Sucursal,
     TextoAgencia,
     Usuario,
@@ -137,9 +139,31 @@ def crear_agencia(nombre: str) -> DatosAgencia:
             )
         )
         s.flush()
+        # Una seña ya devuelta: existe la fila, pero el vehículo sigue disponible.
+        sena = Sena(
+            agencia_id=agencia_id,
+            vehiculo_id=vehiculo.id,
+            cliente_id=cliente.id,
+            usuario_id=usuario.id,
+            monto=Decimal("500"),
+            moneda="USD",
+            fecha=date(2026, 12, 1),
+            vencimiento_dias=7,
+            estado="devuelta",
+        )
+        presupuesto = Presupuesto(
+            **datos_presupuesto(agencia_id, sucursal.id, vehiculo.id, cliente.id, usuario.id)
+        )
+        s.add_all([sena, presupuesto])
+        s.flush()
         s.add(
-            Presupuesto(
-                **datos_presupuesto(agencia_id, sucursal.id, vehiculo.id, cliente.id, usuario.id)
+            PagoPresupuesto(
+                agencia_id=agencia_id,
+                presupuesto_id=presupuesto.id,
+                orden=0,
+                tipo="contado",
+                monto=Decimal("18500"),
+                moneda="USD",
             )
         )
         # Historial y avisos: un traslado necesita una segunda sucursal.

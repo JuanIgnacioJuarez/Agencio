@@ -20,6 +20,7 @@ from sqlalchemy import text
 
 from app.almacenamiento import Almacen, get_almacen
 from app.api.deps import DB
+from app.core.dinero import convertir
 from app.core.fechas import hoy
 from app.models.enums import (
     Carroceria,
@@ -38,7 +39,9 @@ from app.schemas.publico import (
     DetallePresupuesto,
     EstadoLink,
     OrdenCatalogo,
+    PagoPublico,
     PresupuestoPublico,
+    SenaPublica,
     VehiculoEnCatalogo,
     VehiculoPublico,
 )
@@ -187,6 +190,7 @@ def estado_link(
     estado: EstadoPresupuesto,
     vencimiento: date,
     estado_vehiculo: EstadoVehiculo,
+    con_sena: bool,
     pausada: bool,
     dia: date,
 ) -> EstadoLink:
@@ -202,6 +206,9 @@ def estado_link(
         return EstadoLink.VENCIDO
     if estado_vehiculo in _VEHICULO_NO_DISPONIBLE:
         return EstadoLink.NO_DISPONIBLE
+    # Señado y este presupuesto no lleva la seña: lo reservó otro cliente.
+    if estado_vehiculo == EstadoVehiculo.SENADO and not con_sena:
+        return EstadoLink.NO_DISPONIBLE
     return EstadoLink.VIGENTE
 
 
@@ -209,8 +216,8 @@ def estado_link(
 def ver_presupuesto(token: str, db: DB, almacen: AlmacenDep) -> PresupuestoPublico:
     """Página del presupuesto que el vendedor compartió por WhatsApp.
 
-    Vencido, rechazado, con el vehículo vendido o con la agencia pausada: solo el aviso
-    y el contacto, sin los datos del presupuesto.
+    Vencido, rechazado, con el vehículo vendido o señado por otro cliente, o con la
+    agencia pausada: solo el aviso y el contacto, sin los datos del presupuesto.
     """
     no_encontrado = HTTPException(status.HTTP_404_NOT_FOUND, "Presupuesto no encontrado")
     if not _FORMATO_TOKEN.match(token):
@@ -225,6 +232,7 @@ def ver_presupuesto(token: str, db: DB, almacen: AlmacenDep) -> PresupuestoPubli
         fila.presupuesto_estado,
         fila.fecha_vencimiento,
         fila.estado_vehiculo,
+        fila.con_sena,
         fila.agencia_pausada,
         hoy(),
     )
@@ -237,6 +245,12 @@ def ver_presupuesto(token: str, db: DB, almacen: AlmacenDep) -> PresupuestoPubli
     if estado not in {EstadoLink.VIGENTE, EstadoLink.ACEPTADO}:
         return PresupuestoPublico(estado=estado, agencia=agencia, presupuesto=None)
 
+    sena, saldo = None, fila.presupuesto_precio
+    if fila.con_sena:
+        sena = SenaPublica(monto=fila.sena_monto, moneda=fila.sena_moneda)
+        saldo -= convertir(
+            fila.sena_monto, fila.sena_moneda, fila.presupuesto_moneda, fila.cotizacion_usd
+        )
     return PresupuestoPublico(
         estado=estado,
         agencia=agencia,
@@ -252,5 +266,9 @@ def ver_presupuesto(token: str, db: DB, almacen: AlmacenDep) -> PresupuestoPubli
             sucursal_direccion=fila.sucursal_direccion,
             vehiculo=DatosVehiculoPublico(**_datos_vehiculo(fila)),
             fotos=[almacen.url(r) for r in fila.fotos],
+            cotizacion_usd=fila.cotizacion_usd,
+            sena=sena,
+            pagos=[PagoPublico(**p) for p in fila.pagos],
+            saldo=saldo,
         ),
     )

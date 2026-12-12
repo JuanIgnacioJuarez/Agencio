@@ -21,7 +21,9 @@ from app.models import (
     FotoVehiculo,
     MovimientoVehiculo,
     Notificacion,
+    PagoPresupuesto,
     Presupuesto,
+    Sena,
     Sucursal,
     TextoAgencia,
     Usuario,
@@ -50,6 +52,8 @@ TABLAS = {
     MovimientoVehiculo: MovimientoVehiculo.agencia_id,
     CambioPrecio: CambioPrecio.agencia_id,
     Notificacion: Notificacion.agencia_id,
+    Sena: Sena.agencia_id,
+    PagoPresupuesto: PagoPresupuesto.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -316,4 +320,53 @@ def test_una_notificacion_no_puede_ir_a_un_usuario_de_otra_agencia(sesion, agenc
         )
     )
     with pytest.raises(IntegrityError, match="fk_notificacion_usuario_misma_agencia"):
+        sesion.flush()
+
+
+@pytest.mark.parametrize(
+    ("ajena", "restriccion"),
+    [
+        ("vehiculo_id", "fk_sena_vehiculo_misma_agencia"),
+        ("cliente_id", "fk_sena_cliente_misma_agencia"),
+        ("usuario_id", "fk_sena_usuario_misma_agencia"),
+    ],
+)
+def test_una_sena_no_puede_apuntar_a_datos_de_otra_agencia(
+    sesion, agencia_a, agencia_b, ajena, restriccion
+):
+    a, b = agencia_a, agencia_b
+    datos = {
+        "agencia_id": a.agencia_id,
+        "vehiculo_id": a.vehiculo_id,
+        "cliente_id": a.cliente_id,
+        "usuario_id": a.usuario_id,
+        "monto": 100,
+        "moneda": "USD",
+        "fecha": "2026-12-12",
+        "vencimiento_dias": 7,
+    }
+    datos[ajena] = getattr(b, ajena)
+    fijar_agencia(sesion, a.agencia_id)
+    sesion.add(Sena(**datos))
+    with pytest.raises(IntegrityError, match=restriccion):
+        sesion.flush()
+
+
+def test_no_puede_haber_dos_senas_vigentes_del_mismo_vehiculo(sesion, agencia_a):
+    a = agencia_a
+    fijar_agencia(sesion, a.agencia_id)
+    for _ in range(2):
+        sesion.add(
+            Sena(
+                agencia_id=a.agencia_id,
+                vehiculo_id=a.vehiculo_id,
+                cliente_id=a.cliente_id,
+                usuario_id=a.usuario_id,
+                monto=100,
+                moneda="USD",
+                fecha="2026-12-12",
+                vencimiento_dias=7,
+            )
+        )
+    with pytest.raises(IntegrityError, match="uq_sena_vigente_por_vehiculo"):
         sesion.flush()

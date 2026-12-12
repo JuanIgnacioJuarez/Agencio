@@ -6,7 +6,8 @@ from app.models.conversacion import Conversacion
 from app.models.foto_vehiculo import FotoVehiculo
 from app.models.historial_vehiculo import CambioPrecio, MovimientoVehiculo
 from app.models.notificacion import Notificacion
-from app.models.presupuesto import Presupuesto
+from app.models.presupuesto import PagoPresupuesto, Presupuesto
+from app.models.sena import Sena
 from app.models.sucursal import Sucursal
 from app.models.texto_agencia import TextoAgencia
 from app.models.uso_ia import UsoIA
@@ -21,7 +22,9 @@ __all__ = [
     "FotoVehiculo",
     "MovimientoVehiculo",
     "Notificacion",
+    "PagoPresupuesto",
     "Presupuesto",
+    "Sena",
     "Sucursal",
     "TextoAgencia",
     "UsoIA",

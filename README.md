@@ -61,7 +61,10 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST /vehiculos/carga-rapida` | todos | Texto libre → borrador de vehículo con lo que falta completar (no se guarda solo) |
 | `POST /vehiculos/{id}/descripcion` | todos | Borrador del texto de venta con Claude Haiku (no se guarda solo) |
 | `GET/POST/PATCH /clientes` | todos | Clientes; el vendedor solo ve y edita los suyos. Búsqueda por nombre, DNI o teléfono |
-| `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes |
+| `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes. Con seña descontada, forma de pago opcional y cotización del dólar |
+| `POST /presupuestos/{id}/aceptar` · `POST /presupuestos/{id}/rechazar` | todos | Respuesta del cliente (solo presupuestos vigentes) |
+| `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas |
+| `POST /senas/{id}/devolver` · `POST /senas/{id}/perder` | todos | Cierra la seña y el vehículo vuelve a disponible |
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |
