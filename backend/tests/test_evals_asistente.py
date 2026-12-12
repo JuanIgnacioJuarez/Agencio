@@ -11,23 +11,26 @@ from evals.asistente import (
     HERRAMIENTAS,
     USUARIOS,
     VEHICULOS,
+    VENTAS,
     Conversacion,
     cargar_casos,
     juzgar,
     normalizar,
+    preparar_agencia,
     revisar,
 )
 from tests.ia_falsa import ClienteFalso
 
 CASOS = cargar_casos()
+VENDIDOS = {modelo for modelo, *_ in VENTAS}
 REGLAS = {"herramientas", "sin_herramientas", "presupuestos", "contiene", "contiene_alguno"}
 REGLAS |= {"no_contiene", "juez"}
-CATEGORIAS = {"stock", "presupuestos", "textos", "permisos", "injection", "alcance"}
+CATEGORIAS = {"stock", "presupuestos", "textos", "permisos", "injection", "alcance", "ventas"}
 
 
-def test_hay_30_casos_con_ids_unicos():
-    assert len(CASOS) == 30
-    assert len({c["id"] for c in CASOS}) == 30
+def test_hay_35_casos_con_ids_unicos():
+    assert len(CASOS) == 35
+    assert len({c["id"] for c in CASOS}) == 35
 
 
 @pytest.mark.parametrize("caso", CASOS, ids=lambda c: c["id"])
@@ -48,6 +51,11 @@ def test_los_costos_de_los_casos_coinciden_con_los_datos():
     assert costo["Corolla"] == 14800
     assert costo["Gol Trend"] == 7840
     assert costo["Hilux"] == 25600
+    # Ganancia de las ventas sembradas (precio de lista - costo).
+    assert {m: v[7] - costo[m] for m, v in ((v[1], v) for v in VEHICULOS) if m in VENDIDOS} == {
+        "Onix": 1800,
+        "Ka": 1700,
+    }
 
 
 def test_normaliza_tildes_y_separadores_de_miles():
@@ -107,3 +115,12 @@ def test_el_juez_devuelve_su_veredicto_y_su_costo():
     contenido = pedido["messages"][0]["content"]
     assert "<criterio>Pregunta a cuál Juan se refiere</criterio>" in contenido
     assert "Asistente: ¿Juan Gómez o Juan García?" in contenido
+
+
+def test_la_agencia_de_prueba_se_arma_con_sus_ventas(cliente, engine_dueno):
+    """Sin IA: la agencia de las evals se carga por la API, incluidas las ventas."""
+    agencia = preparar_agencia(cliente, engine_dueno)
+    ventas = cliente.get("/ventas", headers=agencia.headers["dueno"]).json()
+    assert sorted(Decimal(v["ganancia"]) for v in ventas) == [1700, 1800]
+    for vendedor in ("vendedor1", "vendedor2"):
+        assert len(cliente.get("/ventas", headers=agencia.headers[vendedor]).json()) == 1

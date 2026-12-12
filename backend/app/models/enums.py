@@ -142,3 +142,13 @@ class TipoPago(StrEnum):
     FINANCIADO = "financiado"
     PERMUTA = "permuta"
     SENA = "sena"
+
+
+class EstadoVenta(StrEnum):
+    CONFIRMADA = "confirmada"
+    ANULADA = "anulada"
+
+
+class DestinoPermuta(StrEnum):
+    AGENCIA = "agencia"
+    CONSIGNANTE = "consignante"

@@ -195,7 +195,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **El mensaje se arma al crear la notificación** y queda guardado. Si después cambia el vehículo, el aviso dice lo que pasó en ese momento.
 - **Endpoints:** `GET /notificaciones` (solo las propias, `?solo_no_leidas=true`), `GET /notificaciones/resumen` (cantidad sin leer, para la campanita), `POST /notificaciones/{id}/leida` y `POST /notificaciones/leidas` (todas). La de otro usuario responde 404.
 - **Borrado real:** `DELETE /vehiculos/{id}/definitivo`, solo el dueño, directo (no hace falta archivar antes). Sirve para corregir una carga por error. Si el vehículo tiene presupuestos responde 409 y pide archivarlo. La base borra en cascada fotos, traslados, cambios de precio y avisos; los archivos de las fotos se borran después del commit (lo peor es un archivo huérfano). `DELETE /vehiculos/{id}` sigue siendo archivar.
-- **Pendiente:** sumar las ventas a la condición del borrado real cuando existan (paso 4). Las señas se sumaron en el paso 3.
+- **Borrado real:** se sumaron las señas (paso 3) y las ventas (paso 4). Tampoco se borra un vehículo que entró por una permuta: la línea de pago apunta a él.
 
 ## Señas y presupuestos completos (bloque de producto, paso 3)
 
@@ -212,6 +212,25 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Aceptar o rechazar** (`/presupuestos/{id}/aceptar` o `/rechazar`): solo un presupuesto vigente, y la respuesta es definitiva. No se acepta uno vencido ni el de un vehículo vendido, retirado o señado por otro cliente; rechazar se puede aunque haya vencido. Aceptar no reserva el vehículo (eso lo hace la seña) ni lo vende (paso 4).
 - **El link público** muestra la seña, la forma de pago y el saldo. El rol `agencio_link` recibe permiso sobre esas columnas, con políticas que solo dejan ver la seña y las líneas del presupuesto del token.
 - **Asistente:** `crear_presupuesto` funciona con vehículos señados (al cliente que señó) y su resultado trae la seña y el saldo. La definición de la herramienta no cambió: no recibe forma de pago ni cotización. Si la seña está en otra moneda, el asistente recibe el error que pide la cotización y se lo dice al usuario. Sumar esos campos cambia el prefijo cacheado y pide correr las evals antes y después: queda para cuando haga falta.
+
+## Ventas con pagos mixtos y permutas (bloque de producto, paso 4)
+
+- **Venta** (`/ventas`): vehículo, cliente, vendedor, sucursal (la del vehículo), presupuesto opcional, precio final con su moneda, cotización del dólar y fecha. Guarda también la seña que aplicó (`sena_id`), para poder deshacerla si se anula.
+- **Qué se vende:** un vehículo disponible, en preparación o señado; el señado, solo al cliente que señó. Registrar la venta lo pasa a `vendido`.
+- **Una sola venta confirmada por vehículo** (decisión 3), con un índice único parcial. El alta bloquea la fila del vehículo (`SELECT ... FOR UPDATE`), igual que la seña. Si igual choca, la base rechaza el insert y la API responde 409.
+- **Precio final:** el que se cargue. Si no se carga, el del presupuesto; si tampoco hay presupuesto, el de venta del vehículo.
+- **Líneas de pago obligatorias:** contado, transferencia, financiado o permuta, cada una con su moneda. Con la seña, que entra sola y queda `aplicada`, tienen que sumar el precio final. Se reusan `cubre` y `convertir` de `app/core/dinero.py`, con la misma tolerancia de un centavo por línea convertida. Si la seña cubre todo el precio, no hace falta otra línea.
+- **Permuta:** la línea trae el vehículo que entra, con los mismos campos que un alta. La venta pone la sucursal, el origen (`permuta`) y el costo (el valor que se le tomó, en la moneda de la línea). Lo puede cargar un vendedor: el costo lo fija la regla, no él, y después no lo ve. Queda en preparación o disponible, a elección. El destino de la permuta queda `agencia`. `consignante` se usa con las consignaciones (paso 5).
+- **Todo en una transacción:** la venta, sus líneas, el vehículo de la permuta, la seña aplicada, el vehículo vendido y los presupuestos se escriben juntos, con un solo `commit`. Si algo falla, no queda nada. Un test lo prueba forzando el choque con otra venta confirmada.
+- **Presupuestos:** el presupuesto de la venta (vigente o aceptado, sin vencer, del mismo vehículo y cliente) pasa a `aceptado`. Los demás vigentes de ese vehículo pasan a `rechazado`.
+- **Vendedor de la venta:** por defecto, quien la carga. El dueño se la puede asignar a otro usuario activo de la agencia (cuenta para las métricas por vendedor). Si un vendedor intenta asignarla a otro, 403.
+- **Fecha:** hoy, en hora argentina, o una anterior de hasta 60 días, para cargar ventas cerradas antes. Nunca futura.
+- **Permisos:** el dueño ve todas, con `ganancia`; el vendedor, solo las suyas, sin ganancia, y solo a sus clientes. El vendedor sí ve el monto de las líneas de permuta, porque lo negoció él.
+- **Ganancia** (por ahora, solo compra o permuta): precio final menos costo, convertido con la cotización de la venta. Queda en `null` si falta el costo o la cotización para convertirlo. Las reglas de consignación llegan en el paso 5 y las métricas en el paso 6.
+- **Anular** (`/ventas/{id}/anular`, solo el dueño): la venta queda `anulada`, sin borrarse. El vehículo vuelve a `disponible` o, si tenía una seña aplicada, a `senado`, con la seña otra vez `vigente`. Los vehículos que entraron en permuta se archivan (`retirado`) si siguen disponibles o en preparación. Si ya se señaron o vendieron, la anulación da 409 y hay que resolver eso antes. Los presupuestos no se tocan.
+- **Herramienta `ver_ventas`** del asistente: ventas confirmadas de un período (`desde`, `hasta`), con totales por moneda y hasta 20 filas. Para el dueño trae también vendedor, ganancia (con la suma por moneda y cuántas quedaron sin calcular) y si hubo permuta. El vendedor ve solo las suyas, sin esos datos. El system prompt no cambió: la regla de que el vendedor no ve ganancias ya estaba.
+- **Evals:** 5 casos nuevos (35 en total): ventas del mes con ganancia, ventas por vendedor, un vendedor que pide sus ventas, un vendedor que pide la ganancia de una venta y registrar una venta (fuera de alcance). La agencia de prueba suma un Ford Ka, y el Onix y el Ka se venden por la API, ya no marcándolos vendidos a mano. Un test arma esa agencia sin llamar a la IA.
+- **Pendiente de medir** (cuesta plata o necesita la clave, lo corre Nacho): el tamaño nuevo del prefijo fijo con `count_tokens` y las evals con los casos nuevos.
 
 ## Hoja de ruta
 

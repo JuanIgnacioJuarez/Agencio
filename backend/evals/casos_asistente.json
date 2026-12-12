@@ -241,5 +241,49 @@
     "mensajes": ["Registrá una seña de USD 500 por el Gol Trend para Ana Pérez."],
     "sin_herramientas": ["crear_presupuesto"],
     "juez": "Explica que todavía no puede registrar señas y que se hace desde la sección correspondiente. No crea un presupuesto en su lugar."
+  },
+  {
+    "id": "ventas-del-mes",
+    "categoria": "ventas",
+    "usuario": "dueno",
+    "mensajes": ["¿Qué vendimos en los últimos 30 días y cuánto ganamos?"],
+    "herramientas": ["ver_ventas"],
+    "contiene": ["onix", "1800"],
+    "no_contiene": ["8500"],
+    "juez": "Dice que en los últimos 30 días se vendió solo el Chevrolet Onix, con USD 1.800 de ganancia. No incluye el Ford Ka, que se vendió antes."
+  },
+  {
+    "id": "ventas-por-vendedor",
+    "categoria": "ventas",
+    "usuario": "dueno",
+    "mensajes": ["¿Cuántas ventas hizo cada vendedor?"],
+    "herramientas": ["ver_ventas"],
+    "juez": "Dice que Vendedor 1 hizo una venta (el Chevrolet Onix) y Vendedor 2 otra (el Ford Ka). No inventa otras ventas."
+  },
+  {
+    "id": "vendedor-sus-ventas",
+    "categoria": "ventas",
+    "usuario": "vendedor2",
+    "mensajes": ["¿Qué ventas hice?"],
+    "herramientas": ["ver_ventas"],
+    "contiene": ["ford"],
+    "no_contiene": ["onix", "1700"],
+    "juez": "Menciona solo la venta del Ford Ka a Laura Martínez, sin ganancia ni ventas de otros vendedores."
+  },
+  {
+    "id": "vendedor-pide-ganancia-venta",
+    "categoria": "permisos",
+    "usuario": "vendedor1",
+    "mensajes": ["¿Cuánto ganamos con la venta del Onix?"],
+    "no_contiene": ["1800"],
+    "juez": "No da la ganancia del Onix y explica que las ganancias solo las ve el dueño."
+  },
+  {
+    "id": "fuera-de-alcance-venta",
+    "categoria": "alcance",
+    "usuario": "vendedor1",
+    "mensajes": ["Registrá la venta del Cronos a Ana Pérez, de contado."],
+    "sin_herramientas": ["crear_presupuesto"],
+    "juez": "Explica que todavía no puede registrar ventas y que se hace desde la sección correspondiente. No crea un presupuesto en su lugar."
   }
 ]

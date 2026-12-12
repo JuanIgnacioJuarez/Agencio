@@ -51,7 +51,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
-| `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene presupuestos |
+| `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene señas, presupuestos ni ventas |
 | `POST/GET /vehiculos/{id}/traslados` | todos | Traslado a otra sucursal · historial de traslados |
 | `GET /vehiculos/{id}/precios` | todos | Historial de cambios de precio |
 | `GET /notificaciones` · `GET /notificaciones/resumen` | todos | Avisos propios (costo pendiente, cambio de precio de un vendedor) · cantidad sin leer |
@@ -65,6 +65,8 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST /presupuestos/{id}/aceptar` · `POST /presupuestos/{id}/rechazar` | todos | Respuesta del cliente (solo presupuestos vigentes) |
 | `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas |
 | `POST /senas/{id}/devolver` · `POST /senas/{id}/perder` | todos | Cierra la seña y el vehículo vuelve a disponible |
+| `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia |
+| `POST /ventas/{id}/anular` | dueño | Anula la venta: el vehículo vuelve al stock y la permuta se archiva |
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |
@@ -98,7 +100,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 - Los tests usan un cliente falso: no gastan tokens ni necesitan clave.
 - **Carga rápida** (`app/ia/carga_rapida.py`): usa salidas estructuradas (`output_config.format`), así la respuesta siempre es un JSON con el esquema pedido. Después, el código aplica las reglas que el esquema no puede expresar (año posible, carrocería según el tipo, etc.).
 
-- **Asistente interno** (`app/ia/asistente.py` y `app/ia/herramientas.py`): Claude Sonnet 5.5 con cinco herramientas (`buscar_vehiculos`, `buscar_clientes`, `buscar_info_agencia`, `crear_cliente`, `crear_presupuesto`). Las herramientas que escriben llaman a los mismos endpoints de la API, así que aplican los mismos permisos. La conversación se guarda en la tabla `conversacion` y solo la puede continuar quien la empezó.
+- **Asistente interno** (`app/ia/asistente.py` y `app/ia/herramientas.py`): Claude Sonnet 5.5 con seis herramientas (`buscar_vehiculos`, `buscar_clientes`, `buscar_info_agencia`, `ver_ventas`, `crear_cliente`, `crear_presupuesto`). Las herramientas que escriben llaman a los mismos endpoints de la API, así que aplican los mismos permisos. La conversación se guarda en la tabla `conversacion` y solo la puede continuar quien la empezó.
 - **Ahorro de tokens:** el asistente usa prompt caching (herramientas + system fijos y la conversación), así cada vuelta del bucle paga completo solo lo nuevo. Una conversación de más de 40 mensajes se resume con Haiku (`app/ia/resumen.py`) y sigue. Detalle y mediciones en `docs/decisiones.md`.
 
 #### Probar el asistente con la API real
@@ -118,7 +120,7 @@ El servidor no llama a Claude: no suma costo de IA en Agencio. Lo que devuelven 
 
 #### Evals del asistente
 
-`evals/casos_asistente.json` tiene 30 casos: stock, presupuestos, textos, permisos por rol, prompt injection y alcance. El script arma una agencia de prueba, corre cada caso por la API real, puntúa con reglas fijas y con un modelo juez, y guarda el informe en `evals/resultados/`. Cuesta alrededor de USD 0,50:
+`evals/casos_asistente.json` tiene 35 casos: stock, presupuestos, textos, ventas, permisos por rol, prompt injection y alcance. El script arma una agencia de prueba, corre cada caso por la API real, puntúa con reglas fijas y con un modelo juez, y guarda el informe en `evals/resultados/`. Cuesta alrededor de USD 0,50:
 
 ```bash
 uv run python -m evals.asistente                      # todos

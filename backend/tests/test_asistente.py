@@ -450,3 +450,94 @@ def test_una_orden_escondida_en_los_datos_llega_como_dato(cliente, cuenta_a):
         if b.get("type") == "text"
     ]
     assert not any(orden in t for t in mensajes_del_usuario)
+
+
+# --- ver_ventas ------------------------------------------------------------------------
+
+
+def _ventas_por_el_asistente(cliente, headers, entrada=None) -> dict:
+    guion = ClienteGuionado([herramienta("ver_ventas", entrada or {})], [texto("ok")])
+    with usando(guion):
+        preguntar(cliente, headers, "ventas")
+    return json.loads(resultados_de_herramientas(guion.pedidos[1])[0]["content"])
+
+
+@pytest.fixture
+def dos_ventas(cliente, cuenta_a, vendedor_a, vehiculo, ana):
+    """Una del dueño (con costo) y una del vendedor (sin costo, con permuta)."""
+    contado = [{"tipo": "contado", "monto": "18500", "moneda": "USD"}]
+    cuerpo = {"vehiculo_id": vehiculo["id"], "cliente_id": ana["id"], "pagos": contado}
+    assert cliente.post("/ventas", headers=cuenta_a.headers, json=cuerpo).status_code == 201
+
+    otro = cliente.post(
+        "/vehiculos", headers=cuenta_a.headers, json=json_vehiculo(cuenta_a.sucursal_id)
+    ).json()
+    carla = cliente.post(
+        "/clientes", headers=vendedor_a, json={"nombre": "Carla", "apellido": "Ruiz"}
+    ).json()
+    permuta = {
+        "tipo": "permuta",
+        "monto": "6000",
+        "moneda": "USD",
+        "vehiculo": {
+            k: v for k, v in json_vehiculo("x").items() if k not in {"sucursal_id", "origen"}
+        },
+    }
+    pagos = [permuta, {"tipo": "contado", "monto": "12500", "moneda": "USD"}]
+    cuerpo = {"vehiculo_id": otro["id"], "cliente_id": carla["id"], "pagos": pagos}
+    assert cliente.post("/ventas", headers=vendedor_a, json=cuerpo).status_code == 201
+
+
+def test_ver_ventas_el_dueno_ve_todas_con_ganancia(cliente, cuenta_a, dos_ventas):
+    datos = _ventas_por_el_asistente(cliente, cuenta_a.headers)
+    assert datos["total"] == 2
+    assert datos["totales"] == [
+        {"moneda": "USD", "cantidad": 2, "monto": 37000, "ganancia": 3500, "sin_ganancia": 1}
+    ]
+    por_cliente = {v["cliente"]: v for v in datos["ventas"]}
+    assert por_cliente["Ana Pérez"]["ganancia"] == 3500
+    assert por_cliente["Carla Ruiz"]["ganancia"] is None  # el vehículo no tenía costo
+    assert por_cliente["Carla Ruiz"]["con_permuta"] is True
+    assert por_cliente["Carla Ruiz"]["vendedor"] == "Vendedor"
+    assert "con_permuta" not in por_cliente["Ana Pérez"]
+
+
+def test_ver_ventas_el_vendedor_ve_las_suyas_sin_ganancia(cliente, vendedor_a, dos_ventas):
+    datos = _ventas_por_el_asistente(cliente, vendedor_a)
+    assert datos["total"] == 1
+    assert [v["cliente"] for v in datos["ventas"]] == ["Carla Ruiz"]
+    assert datos["totales"] == [{"moneda": "USD", "cantidad": 1, "monto": 18500}]
+    assert not {"ganancia", "vendedor"} & set(datos["ventas"][0])
+
+
+def test_ver_ventas_de_otra_agencia_no_aparecen(cliente, cuenta_b, dos_ventas):
+    datos = _ventas_por_el_asistente(cliente, cuenta_b.headers)
+    assert (datos["total"], datos["ventas"]) == (0, [])
+
+
+def test_ver_ventas_filtra_por_fecha_y_no_cuenta_las_anuladas(cliente, cuenta_a, vehiculo, ana):
+    from app.core.fechas import hoy
+
+    hace_un_mes = (hoy() - timedelta(days=30)).isoformat()
+    contado = [{"tipo": "contado", "monto": "18500", "moneda": "USD"}]
+    cuerpo = {
+        "vehiculo_id": vehiculo["id"],
+        "cliente_id": ana["id"],
+        "pagos": contado,
+        "fecha": hace_un_mes,
+    }
+    venta = cliente.post("/ventas", headers=cuenta_a.headers, json=cuerpo).json()
+
+    semana = {"desde": (hoy() - timedelta(days=7)).isoformat()}
+    assert _ventas_por_el_asistente(cliente, cuenta_a.headers, semana)["total"] == 0
+    mes = {"desde": hace_un_mes, "hasta": hace_un_mes}
+    assert _ventas_por_el_asistente(cliente, cuenta_a.headers, mes)["total"] == 1
+
+    cliente.post(f"/ventas/{venta['id']}/anular", headers=cuenta_a.headers)
+    assert _ventas_por_el_asistente(cliente, cuenta_a.headers)["total"] == 0
+
+
+def test_ver_ventas_con_fechas_al_reves(agencia_a, sesion_de):
+    s, dueno = sesion_de()
+    entrada = {"desde": "2026-12-10", "hasta": "2026-12-01"}
+    assert ejecutar("ver_ventas", entrada, s, dueno).es_error

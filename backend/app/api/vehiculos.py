@@ -3,8 +3,8 @@
 Permisos (docs, "Roles y permisos"):
 - Ver el stock: dueño y vendedor. El vendedor nunca recibe el costo.
 - Cargar y editar: dueño y vendedor; el vendedor no puede cargar ni cambiar el costo.
-- Archivar y borrar: solo el dueño. El borrado real, solo si no tiene señas ni
-  presupuestos (y, cuando existan, ventas).
+- Archivar y borrar: solo el dueño. El borrado real, solo si no tiene señas,
+  presupuestos ni ventas, y si no entró por la permuta de una venta.
 - Trasladar entre sucursales: dueño y vendedor. Cada traslado queda registrado.
 
 Cada cambio de precio queda en CambioPrecio; si lo hace un vendedor, se avisa al dueño.
@@ -32,10 +32,12 @@ from app.models import (
     CambioPrecio,
     FotoVehiculo,
     MovimientoVehiculo,
+    PagoVenta,
     Presupuesto,
     Sena,
     Usuario,
     Vehiculo,
+    Venta,
 )
 from app.models.enums import EstadoVehiculo, Rol, TipoVehiculo
 from app.schemas.vehiculo import (
@@ -218,12 +220,17 @@ def borrar(
     Sirve para corregir una carga por error. Si ya tiene operaciones, se archiva.
     """
     vehiculo = obtener_vehiculo(db, vehiculo_id)
-    # Pendiente: sumar las ventas cuando existan (paso 4 del bloque de producto).
-    for modelo, que in ((Sena, "señas"), (Presupuesto, "presupuestos")):
-        if db.scalar(select(exists().where(modelo.vehiculo_id == vehiculo.id))):
+    operaciones = (
+        (Sena.vehiculo_id, "tiene señas"),
+        (Presupuesto.vehiculo_id, "tiene presupuestos"),
+        (Venta.vehiculo_id, "tiene ventas"),
+        (PagoVenta.vehiculo_permuta_id, "entró por una permuta"),
+    )
+    for columna, que in operaciones:
+        if db.scalar(select(exists().where(columna == vehiculo.id))):
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
-                f"El vehículo tiene {que}: no se puede borrar, archivalo",
+                f"El vehículo {que}: no se puede borrar, archivalo",
             )
     rutas = db.scalars(select(FotoVehiculo.ruta).where(FotoVehiculo.vehiculo_id == vehiculo.id))
     rutas = list(rutas)

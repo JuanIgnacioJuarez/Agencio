@@ -13,6 +13,7 @@ from app.models.texto_agencia import TextoAgencia
 from app.models.uso_ia import UsoIA
 from app.models.usuario import Usuario
 from app.models.vehiculo import Vehiculo
+from app.models.venta import PagoVenta, Venta
 
 __all__ = [
     "Agencia",
@@ -23,6 +24,7 @@ __all__ = [
     "MovimientoVehiculo",
     "Notificacion",
     "PagoPresupuesto",
+    "PagoVenta",
     "Presupuesto",
     "Sena",
     "Sucursal",
@@ -30,4 +32,5 @@ __all__ = [
     "UsoIA",
     "Usuario",
     "Vehiculo",
+    "Venta",
 ]

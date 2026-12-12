@@ -84,7 +84,7 @@ def salida(db: Session, presupuesto: Presupuesto, dia: date | None = None) -> Pr
     return resultado
 
 
-def _obtener(db: Session, usuario: Usuario, presupuesto_id: uuid.UUID) -> Presupuesto:
+def obtener_presupuesto(db: Session, usuario: Usuario, presupuesto_id: uuid.UUID) -> Presupuesto:
     presupuesto = db.scalar(visibles(usuario).where(Presupuesto.id == presupuesto_id))
     if presupuesto is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Presupuesto no encontrado")
@@ -115,7 +115,7 @@ def listar(
 
 @router.get("/{presupuesto_id}", response_model=PresupuestoSalida)
 def ver(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual):
-    return salida(db, _obtener(db, usuario, presupuesto_id))
+    return salida(db, obtener_presupuesto(db, usuario, presupuesto_id))
 
 
 def _sena_del_cliente(db: Session, vehiculo: Vehiculo, cliente_id: uuid.UUID) -> Sena | None:
@@ -202,7 +202,7 @@ def crear(datos: PresupuestoCrear, db: DB, usuario: UsuarioActual) -> Presupuest
 @router.post("/{presupuesto_id}/aceptar", response_model=PresupuestoSalida)
 def aceptar(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual) -> PresupuestoSalida:
     """El cliente aceptó. No reserva el vehículo (eso lo hace la seña) ni lo vende."""
-    presupuesto = _obtener(db, usuario, presupuesto_id)
+    presupuesto = obtener_presupuesto(db, usuario, presupuesto_id)
     if presupuesto.estado != EstadoPresupuesto.VIGENTE:
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"El presupuesto ya está {presupuesto.estado.value}"
@@ -231,7 +231,7 @@ def aceptar(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual) -> Presup
 @router.post("/{presupuesto_id}/rechazar", response_model=PresupuestoSalida)
 def rechazar(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual) -> PresupuestoSalida:
     """El cliente no lo tomó. Se puede rechazar aunque ya haya vencido."""
-    presupuesto = _obtener(db, usuario, presupuesto_id)
+    presupuesto = obtener_presupuesto(db, usuario, presupuesto_id)
     if presupuesto.estado != EstadoPresupuesto.VIGENTE:
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"El presupuesto ya está {presupuesto.estado.value}"

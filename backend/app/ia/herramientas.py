@@ -15,7 +15,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -24,11 +24,20 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api import clientes, presupuestos, textos
+from app.api import clientes, presupuestos, textos, ventas
 from app.core.fechas import ZONA, ahora, hoy
 from app.db.texto import contiene
-from app.models import Cliente, Sucursal, Usuario, Vehiculo
-from app.models.enums import Carroceria, Combustible, EstadoVehiculo, Moneda, Rol, TipoVehiculo
+from app.models import Cliente, PagoVenta, Sucursal, Usuario, Vehiculo, Venta
+from app.models.enums import (
+    Carroceria,
+    Combustible,
+    EstadoVehiculo,
+    EstadoVenta,
+    Moneda,
+    Rol,
+    TipoPago,
+    TipoVehiculo,
+)
 from app.schemas.cliente import ClienteCrear
 from app.schemas.presupuesto import PresupuestoCrear
 
@@ -184,6 +193,88 @@ def buscar_info_agencia(datos: BuscarInfoAgencia, db: Session, usuario: Usuario)
     return Resultado(_json({"textos": [], "titulos_cargados": textos.titulos(db)}))
 
 
+# --- ver_ventas --------------------------------------------------------------------------
+
+
+class VerVentas(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    desde: date | None = None
+    hasta: date | None = None
+    limite: int = Field(default=10, ge=1, le=20)
+
+
+def ver_ventas(datos: VerVentas, db: Session, usuario: Usuario) -> Resultado:
+    """Ventas confirmadas del período: totales por moneda y las más recientes.
+
+    El vendedor ve solo las suyas y sin ganancia (mismo filtro que la API).
+    """
+    if datos.desde and datos.hasta and datos.desde > datos.hasta:
+        return Resultado("`desde` no puede ser posterior a `hasta`", es_error=True)
+    filtros = [Venta.estado == EstadoVenta.CONFIRMADA]
+    if datos.desde:
+        filtros.append(Venta.fecha >= datos.desde)
+    if datos.hasta:
+        filtros.append(Venta.fecha <= datos.hasta)
+    filas = db.execute(
+        ventas.visibles(usuario)
+        .add_columns(Vehiculo, Cliente, Usuario.nombre)
+        .join(Vehiculo, Vehiculo.id == Venta.vehiculo_id)
+        .join(Cliente, Cliente.id == Venta.cliente_id)
+        .join(Usuario, Usuario.id == Venta.usuario_id)
+        .where(*filtros)
+        .order_by(Venta.fecha.desc(), Venta.creado_en.desc(), Venta.id)
+    ).all()
+    con_permuta = set(
+        db.scalars(
+            select(PagoVenta.venta_id).where(
+                PagoVenta.tipo == TipoPago.PERMUTA,
+                PagoVenta.venta_id.in_([venta.id for venta, *_ in filas]),
+            )
+        )
+    )
+
+    es_dueno = usuario.rol == Rol.DUENO
+    totales: dict[Moneda, dict[str, Any]] = {}
+    lista = []
+    for i, (venta, vehiculo, cliente, vendedor) in enumerate(filas):
+        total = totales.setdefault(venta.moneda, {"cantidad": 0, "monto": Decimal(0)})
+        total["cantidad"] += 1
+        total["monto"] += venta.precio_final
+        ganancia = ventas.ganancia(venta, vehiculo) if es_dueno else None
+        if es_dueno:  # la ganancia que no se puede calcular se cuenta aparte
+            if ganancia is None:
+                total["sin_ganancia"] = total.get("sin_ganancia", 0) + 1
+            else:
+                total["ganancia"] = total.get("ganancia", Decimal(0)) + ganancia
+        if i >= datos.limite:
+            continue
+        fila = {
+            "fecha": venta.fecha.isoformat(),
+            "vehiculo": " ".join(filter(None, [vehiculo.marca, vehiculo.modelo, vehiculo.version])),
+            "anio": vehiculo.anio,
+            "cliente": f"{cliente.nombre} {cliente.apellido}",
+            "precio": _numero(venta.precio_final),
+            "moneda": venta.moneda.value,
+        }
+        if venta.id in con_permuta:  # solo si es sí, como recibe_permuta
+            fila["con_permuta"] = True
+        if es_dueno:
+            fila["vendedor"] = vendedor
+            fila["ganancia"] = _numero(ganancia) if ganancia is not None else None
+        lista.append(fila)
+    resumen = [
+        {
+            "moneda": moneda.value,
+            **{k: _numero(v) if isinstance(v, Decimal) else v for k, v in total.items()},
+        }
+        for moneda, total in totales.items()
+    ]
+    return Resultado(
+        _json({"total": len(filas), "totales": resumen, "mostradas": len(lista), "ventas": lista})
+    )
+
+
 # --- crear_cliente y crear_presupuesto ---------------------------------------------------
 
 
@@ -305,6 +396,36 @@ DEFINICIONES: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "ver_ventas",
+        "description": (
+            "Ventas confirmadas de la agencia en un período (sin fechas, todas). Devuelve "
+            "el total, los totales por moneda y las ventas más recientes, como mucho "
+            "`limite`. El vendedor ve solo sus ventas. Vendedor y ganancia aparecen solo "
+            "si el usuario es el dueño; la ganancia queda en null si falta el costo del "
+            "vehículo y `sin_ganancia` cuenta esas ventas."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "desde": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Primer día incluido, AAAA-MM-DD",
+                },
+                "hasta": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Último día incluido, AAAA-MM-DD",
+                },
+                "limite": {
+                    "type": "integer",
+                    "description": "Ventas a listar, de 1 a 20 (por defecto 10)",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "crear_cliente",
         "description": (
             "Da de alta un cliente nuevo, asignado al usuario actual. Usala solo con datos "
@@ -360,6 +481,7 @@ _HERRAMIENTAS: dict[str, tuple[type[BaseModel], Callable[..., Resultado]]] = {
     "buscar_vehiculos": (BuscarVehiculos, buscar_vehiculos),
     "buscar_clientes": (BuscarClientes, buscar_clientes),
     "buscar_info_agencia": (BuscarInfoAgencia, buscar_info_agencia),
+    "ver_ventas": (VerVentas, ver_ventas),
     "crear_cliente": (CrearCliente, crear_cliente),
     "crear_presupuesto": (CrearPresupuesto, crear_presupuesto),
 }

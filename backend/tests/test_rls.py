@@ -22,12 +22,14 @@ from app.models import (
     MovimientoVehiculo,
     Notificacion,
     PagoPresupuesto,
+    PagoVenta,
     Presupuesto,
     Sena,
     Sucursal,
     TextoAgencia,
     Usuario,
     Vehiculo,
+    Venta,
 )
 from app.models.enums import Rol
 from tests.conftest import (
@@ -54,6 +56,8 @@ TABLAS = {
     Notificacion: Notificacion.agencia_id,
     Sena: Sena.agencia_id,
     PagoPresupuesto: PagoPresupuesto.agencia_id,
+    Venta: Venta.agencia_id,
+    PagoVenta: PagoVenta.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -369,4 +373,64 @@ def test_no_puede_haber_dos_senas_vigentes_del_mismo_vehiculo(sesion, agencia_a)
             )
         )
     with pytest.raises(IntegrityError, match="uq_sena_vigente_por_vehiculo"):
+        sesion.flush()
+
+
+def _venta(a, **cambios) -> Venta:
+    datos = {
+        "agencia_id": a.agencia_id,
+        "sucursal_id": a.sucursal_id,
+        "vehiculo_id": a.vehiculo_id,
+        "cliente_id": a.cliente_id,
+        "usuario_id": a.usuario_id,
+        "precio_final": 18500,
+        "moneda": "USD",
+        "fecha": "2026-12-12",
+    }
+    return Venta(**{**datos, **cambios})
+
+
+@pytest.mark.parametrize(
+    ("ajena", "restriccion"),
+    [
+        ("vehiculo_id", "fk_venta_vehiculo_misma_agencia"),
+        ("cliente_id", "fk_venta_cliente_misma_agencia"),
+        ("usuario_id", "fk_venta_usuario_misma_agencia"),
+        ("sucursal_id", "fk_venta_sucursal_misma_agencia"),
+    ],
+)
+def test_una_venta_no_puede_apuntar_a_datos_de_otra_agencia(
+    sesion, agencia_a, agencia_b, ajena, restriccion
+):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(_venta(agencia_a, **{ajena: getattr(agencia_b, ajena)}))
+    with pytest.raises(IntegrityError, match=restriccion):
+        sesion.flush()
+
+
+def test_una_permuta_no_puede_apuntar_a_un_vehiculo_de_otra_agencia(sesion, agencia_a, agencia_b):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    venta = _venta(agencia_a)
+    sesion.add(venta)
+    sesion.flush()
+    sesion.add(
+        PagoVenta(
+            agencia_id=agencia_a.agencia_id,
+            venta_id=venta.id,
+            orden=0,
+            tipo="permuta",
+            monto=5000,
+            moneda="USD",
+            vehiculo_permuta_id=agencia_b.vehiculo_id,
+            destino_permuta="agencia",
+        )
+    )
+    with pytest.raises(IntegrityError, match="fk_pago_venta_vehiculo_permuta_misma_agencia"):
+        sesion.flush()
+
+
+def test_no_puede_haber_dos_ventas_confirmadas_del_mismo_vehiculo(sesion, agencia_a):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add_all([_venta(agencia_a), _venta(agencia_a)])
+    with pytest.raises(IntegrityError, match="uq_venta_confirmada_por_vehiculo"):
         sesion.flush()

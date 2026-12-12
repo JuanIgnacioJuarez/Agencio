@@ -49,12 +49,14 @@ from app.models import (  # noqa: E402
     MovimientoVehiculo,
     Notificacion,
     PagoPresupuesto,
+    PagoVenta,
     Presupuesto,
     Sena,
     Sucursal,
     TextoAgencia,
     Usuario,
     Vehiculo,
+    Venta,
 )
 from app.models.enums import Rol, TipoNotificacion  # noqa: E402
 
@@ -160,6 +162,30 @@ def crear_agencia(nombre: str) -> DatosAgencia:
             PagoPresupuesto(
                 agencia_id=agencia_id,
                 presupuesto_id=presupuesto.id,
+                orden=0,
+                tipo="contado",
+                monto=Decimal("18500"),
+                moneda="USD",
+            )
+        )
+        # Una venta anulada: existe la fila, pero el vehículo volvió a estar disponible.
+        venta = Venta(
+            agencia_id=agencia_id,
+            sucursal_id=sucursal.id,
+            vehiculo_id=vehiculo.id,
+            cliente_id=cliente.id,
+            usuario_id=usuario.id,
+            precio_final=Decimal("18500"),
+            moneda="USD",
+            fecha=date(2026, 12, 2),
+            estado="anulada",
+        )
+        s.add(venta)
+        s.flush()
+        s.add(
+            PagoVenta(
+                agencia_id=agencia_id,
+                venta_id=venta.id,
                 orden=0,
                 tipo="contado",
                 monto=Decimal("18500"),

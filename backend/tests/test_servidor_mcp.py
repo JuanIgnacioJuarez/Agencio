@@ -63,7 +63,9 @@ async def test_lista_las_herramientas_del_asistente_con_sus_anotaciones():
         "buscar_info_agencia",
         "crear_cliente",
         "crear_presupuesto",
+        "ver_ventas",
     }
+    assert herramientas["ver_ventas"].annotations.read_only_hint is True
     assert herramientas["buscar_vehiculos"].annotations.read_only_hint is True
     assert herramientas["crear_presupuesto"].annotations.read_only_hint is False
 

@@ -19,6 +19,7 @@ from app.api import (
     senas,
     textos,
     vehiculos,
+    ventas,
 )
 from app.core.config import get_settings
 from app.db.session import get_db
@@ -37,6 +38,7 @@ app.include_router(asistente.router)
 app.include_router(publico.router)
 app.include_router(notificaciones.router)
 app.include_router(senas.router)
+app.include_router(ventas.router)
 
 # En desarrollo las fotos se guardan en una carpeta y las sirve la API. En producción
 # están en R2 y las sirve Cloudflare: la API no las toca.

@@ -34,6 +34,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 
 from app.core.config import get_settings
+from app.core.fechas import hoy
 from app.db.texto import sin_tildes
 from app.ia.cliente import get_cliente_ia
 from app.ia.costos import costo_usd
@@ -47,6 +48,7 @@ HERRAMIENTAS = {
     "buscar_info_agencia",
     "crear_cliente",
     "crear_presupuesto",
+    "ver_ventas",
 }
 CLAVE = "clave-de-prueba"
 CAMPOS_VEHICULO = (
@@ -91,8 +93,14 @@ VEHICULOS = [
         False,
     ),
     ("Chevrolet", "Onix", "LT", 2018, 90000, "nafta", "hatchback", 9000, "USD", 200, False),
+    ("Ford", "Ka", "SE 1.5", 2018, 85000, "nafta", "hatchback", 8500, "USD", 120, False),
 ]
-VENDIDO = "Onix"
+# Ventas de contado a precio de lista: (modelo, quién vendió, cliente, hace cuántos días).
+# Ganancia: el 20 % del precio (el costo es el 80 %).
+VENTAS = [
+    ("Onix", "vendedor1", "Ana Pérez", 10),
+    ("Ka", "vendedor2", "Laura Martínez", 40),
+]
 MOTO = ("Honda", "Wave", "110 S", 2023, 5000, 2500000, "ARS", 10)
 
 CLIENTES = {  # quién lo cargó: (nombre, apellido, dni)
@@ -198,6 +206,7 @@ def preparar_agencia(api: TestClient, dueno_db: Engine) -> Agencia:
             cilindrada=110,
         )
     )
+    vehiculos = {}  # modelo -> (id, precio, moneda)
     for v in autos:
         cuerpo = {
             "sucursal_id": sucursal,
@@ -221,29 +230,33 @@ def preparar_agencia(api: TestClient, dueno_db: Engine) -> Agencia:
         if "cilindrada" in v:
             cuerpo["cilindrada"] = v["cilindrada"]
         vehiculo_id = _ok(api.post("/vehiculos", headers=dueno, json=cuerpo)).json()["id"]
-        with dueno_db.begin() as conn:  # antigüedad y estado: no se cargan por la API
+        vehiculos[v["modelo"]] = (vehiculo_id, cuerpo["precio"], v["moneda"])
+        with dueno_db.begin() as conn:  # la antigüedad no se carga por la API
             conn.execute(
-                text(
-                    "UPDATE vehiculo SET creado_en = now() - :dias,"
-                    " estado = CASE WHEN :vendido THEN 'vendido'::estado_vehiculo ELSE estado END"
-                    " WHERE id = :id"
-                ),
-                {
-                    "dias": timedelta(days=v["dias"]),
-                    "vendido": v["modelo"] == VENDIDO,
-                    "id": vehiculo_id,
-                },
+                text("UPDATE vehiculo SET creado_en = now() - :dias WHERE id = :id"),
+                {"dias": timedelta(days=v["dias"]), "id": vehiculo_id},
             )
 
+    clientes_por_nombre = {}
     for usuario, clientes in CLIENTES.items():
         for nombre, apellido, dni in clientes:
-            _ok(
+            nuevo = _ok(
                 api.post(
                     "/clientes",
                     headers=headers[usuario],
                     json={"nombre": nombre, "apellido": apellido, "dni": dni},
                 )
             )
+            clientes_por_nombre[f"{nombre} {apellido}"] = nuevo.json()["id"]
+    for modelo, vendedor, nombre, dias in VENTAS:
+        vehiculo_id, precio, moneda = vehiculos[modelo]
+        cuerpo = {
+            "vehiculo_id": vehiculo_id,
+            "cliente_id": clientes_por_nombre[nombre],
+            "fecha": (hoy() - timedelta(days=dias)).isoformat(),
+            "pagos": [{"tipo": "contado", "monto": precio, "moneda": moneda}],
+        }
+        _ok(api.post("/ventas", headers=headers[vendedor], json=cuerpo))
     for titulo, contenido in TEXTOS:
         _ok(api.post("/textos", headers=dueno, json={"titulo": titulo, "contenido": contenido}))
     return Agencia(slug=slug, headers=headers)
