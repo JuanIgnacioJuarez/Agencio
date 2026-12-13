@@ -67,6 +67,10 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST /senas/{id}/devolver` · `POST /senas/{id}/perder` | todos | Cierra la seña y el vehículo vuelve a disponible |
 | `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia |
 | `POST /ventas/{id}/anular` | dueño | Anula la venta: el vehículo vuelve al stock y la permuta se archiva |
+| `POST /ventas/{id}/permutas/{pago}` | dueño | Destino de una permuta pendiente en la venta de un consignado (agencia o consignante) |
+| `GET/POST /consignaciones` · `GET/PATCH /consignaciones/{id}` | dueño | Acuerdos de consignación (porcentaje, monto fijo o precio pactado); con lo que hay que liquidar |
+| `GET /consignaciones/{id}/cambios` | dueño | Historial de cambios del acuerdo |
+| `POST /consignaciones/{id}/liquidar` · `POST /consignaciones/{id}/retirar` | dueño | Liquidación al consignante (calculada) · retiro sin vender |
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |

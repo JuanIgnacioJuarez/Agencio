@@ -208,9 +208,12 @@ def test_el_dueno_carga_sin_costo_y_tambien_recibe_el_aviso(cliente, cuenta_a):
     assert [a["tipo"] for a in no_leidas(cliente, cuenta_a.headers)] == ["costo_pendiente"]
 
 
-def test_con_costo_o_en_consignacion_no_hay_aviso(cliente, cuenta_a, vendedor_a, con_costo):
+def test_con_costo_o_en_consignacion_no_hay_aviso_de_costo(
+    cliente, cuenta_a, vendedor_a, con_costo
+):
     alta(cliente, vendedor_a, cuenta_a, origen="consignacion")
-    assert no_leidas(cliente, cuenta_a.headers) == []
+    # En consignación no falta el costo: falta el acuerdo (paso 5).
+    assert [a["tipo"] for a in no_leidas(cliente, cuenta_a.headers)] == ["acuerdo_pendiente"]
 
 
 def test_cargar_el_costo_resuelve_el_aviso(cliente, cuenta_a, vendedor_a):
@@ -228,7 +231,8 @@ def test_pasar_a_consignacion_o_archivar_resuelve_el_aviso(cliente, cuenta_a, ve
     otro = alta(cliente, vendedor_a, cuenta_a)
     editar(cliente, cuenta_a.headers, uno["id"], origen="consignacion")
     cliente.delete(f"/vehiculos/{otro['id']}", headers=cuenta_a.headers)
-    assert no_leidas(cliente, cuenta_a.headers) == []
+    tipos = [a["tipo"] for a in no_leidas(cliente, cuenta_a.headers)]
+    assert tipos == ["acuerdo_pendiente"]  # el de consignación, no el de costo
 
 
 def test_sacar_el_costo_vuelve_a_avisar(cliente, cuenta_a, con_costo):

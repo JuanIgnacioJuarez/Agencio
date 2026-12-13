@@ -13,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, IdMixin, TimestampMixin
@@ -94,7 +95,8 @@ class Venta(IdMixin, TimestampMixin, Base):
 class PagoVenta(IdMixin, TimestampMixin, Base):
     """Una línea de cómo se pagó la venta, con su moneda.
 
-    Una permuta apunta al vehículo que entró al stock (si quedó para la agencia).
+    Una permuta apunta al vehículo que entró al stock (si quedó para la agencia). Si
+    quedó para el consignante, no entra al stock.
     """
 
     __tablename__ = "pago_venta"
@@ -114,8 +116,14 @@ class PagoVenta(IdMixin, TimestampMixin, Base):
         UniqueConstraint("vehiculo_permuta_id", name="uq_pago_venta_vehiculo_permuta"),
         CheckConstraint("monto > 0", name="monto_positivo"),
         CheckConstraint(
-            "tipo = 'permuta' OR (vehiculo_permuta_id IS NULL AND destino_permuta IS NULL)",
+            "tipo = 'permuta' OR (vehiculo_permuta_id IS NULL AND destino_permuta IS NULL"
+            " AND datos_permuta IS NULL)",
             name="permuta_solo_en_permutas",
+        ),
+        # Una permuta sin destino espera la decisión del dueño: guarda el vehículo.
+        CheckConstraint(
+            "tipo <> 'permuta' OR destino_permuta IS NOT NULL OR datos_permuta IS NOT NULL",
+            name="permuta_pendiente_con_datos",
         ),
         # Si quedó para la agencia, entró al stock: tiene que apuntar a ese vehículo.
         CheckConstraint(
@@ -134,7 +142,9 @@ class PagoVenta(IdMixin, TimestampMixin, Base):
     moneda: Mapped[Moneda] = mapped_column(pg_enum(Moneda, "moneda"))
     detalle: Mapped[str | None] = mapped_column(String(300))  # banco, cuotas...
     vehiculo_permuta_id: Mapped[uuid.UUID | None]
-    # Consignante: se define con las consignaciones (paso 5).
+    # En la venta de un consignado lo decide el dueño: hasta entonces queda vacío.
     destino_permuta: Mapped[DestinoPermuta | None] = mapped_column(
         pg_enum(DestinoPermuta, "destino_permuta")
     )
+    # El vehículo de una permuta pendiente: entra al stock si el dueño elige agencia.
+    datos_permuta: Mapped[dict | None] = mapped_column(JSONB)

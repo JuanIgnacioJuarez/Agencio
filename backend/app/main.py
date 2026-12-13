@@ -10,6 +10,7 @@ from app.api import (
     asistente,
     auth,
     clientes,
+    consignaciones,
     equipo,
     fotos,
     ia,
@@ -38,6 +39,7 @@ app.include_router(asistente.router)
 app.include_router(publico.router)
 app.include_router(notificaciones.router)
 app.include_router(senas.router)
+app.include_router(consignaciones.router)
 app.include_router(ventas.router)
 
 # En desarrollo las fotos se guardan en una carpeta y las sirve la API. En producción

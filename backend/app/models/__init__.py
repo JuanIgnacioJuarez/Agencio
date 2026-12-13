@@ -2,6 +2,7 @@
 
 from app.models.agencia import Agencia
 from app.models.cliente import Cliente
+from app.models.consignacion import CambioConsignacion, Consignacion
 from app.models.conversacion import Conversacion
 from app.models.foto_vehiculo import FotoVehiculo
 from app.models.historial_vehiculo import CambioPrecio, MovimientoVehiculo
@@ -17,8 +18,10 @@ from app.models.venta import PagoVenta, Venta
 
 __all__ = [
     "Agencia",
+    "CambioConsignacion",
     "CambioPrecio",
     "Cliente",
+    "Consignacion",
     "Conversacion",
     "FotoVehiculo",
     "MovimientoVehiculo",

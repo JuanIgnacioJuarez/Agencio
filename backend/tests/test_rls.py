@@ -15,8 +15,10 @@ from app.core.config import get_settings
 from app.db.session import fijar_agencia
 from app.models import (
     Agencia,
+    CambioConsignacion,
     CambioPrecio,
     Cliente,
+    Consignacion,
     Conversacion,
     FotoVehiculo,
     MovimientoVehiculo,
@@ -58,6 +60,8 @@ TABLAS = {
     PagoPresupuesto: PagoPresupuesto.agencia_id,
     Venta: Venta.agencia_id,
     PagoVenta: PagoVenta.agencia_id,
+    Consignacion: Consignacion.agencia_id,
+    CambioConsignacion: CambioConsignacion.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 
@@ -89,9 +93,9 @@ def test_no_se_puede_leer_por_id_una_fila_de_otra_agencia(sesion, agencia_a, age
 
 def test_la_agencia_se_mantiene_despues_de_un_commit(sesion, agencia_a, agencia_b):
     fijar_agencia(sesion, agencia_a.agencia_id)
-    assert contar(sesion, Vehiculo) == 1
+    assert contar(sesion, Cliente) == 1
     sesion.commit()  # la próxima consulta abre otra transacción
-    assert contar(sesion, Vehiculo) == 1
+    assert contar(sesion, Cliente) == 1
 
 
 def test_la_agencia_no_queda_pegada_en_una_conexion_reutilizada(agencia_a):
@@ -101,10 +105,10 @@ def test_la_agencia_no_queda_pegada_en_una_conexion_reutilizada(agencia_a):
     try:
         with Sesiones() as primera:
             fijar_agencia(primera, agencia_a.agencia_id)
-            assert contar(primera, Vehiculo) == 1
+            assert contar(primera, Cliente) == 1
             primera.commit()
         with Sesiones() as segunda:  # misma conexión física, sin agencia fijada
-            assert contar(segunda, Vehiculo) == 0
+            assert contar(segunda, Cliente) == 0
     finally:
         engine.dispose()
 
@@ -433,4 +437,54 @@ def test_no_puede_haber_dos_ventas_confirmadas_del_mismo_vehiculo(sesion, agenci
     fijar_agencia(sesion, agencia_a.agencia_id)
     sesion.add_all([_venta(agencia_a), _venta(agencia_a)])
     with pytest.raises(IntegrityError, match="uq_venta_confirmada_por_vehiculo"):
+        sesion.flush()
+
+
+@pytest.mark.parametrize(
+    ("ajena", "restriccion"),
+    [
+        ("vehiculo_id", "fk_consignacion_vehiculo_misma_agencia"),
+        ("consignante_id", "fk_consignacion_consignante_misma_agencia"),
+    ],
+)
+def test_una_consignacion_no_puede_apuntar_a_datos_de_otra_agencia(
+    sesion, agencia_a, agencia_b, ajena, restriccion
+):
+    datos = {
+        "agencia_id": agencia_a.agencia_id,
+        "vehiculo_id": agencia_a.vehiculo_id,
+        "consignante_id": agencia_a.cliente_id,
+        "tipo_acuerdo": "porcentaje",
+        "valor_acuerdo": 10,
+        "fecha_inicio": "2026-12-12",
+    }
+    de_b = {"vehiculo_id": agencia_b.vehiculo_id, "consignante_id": agencia_b.cliente_id}
+    datos[ajena] = de_b[ajena]
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(Consignacion(**datos))
+    with pytest.raises(IntegrityError, match=restriccion):
+        sesion.flush()
+
+
+@pytest.mark.parametrize(
+    ("acuerdo", "restriccion"),
+    [
+        ({"tipo_acuerdo": "porcentaje", "valor_acuerdo": 10, "moneda": "USD"}, "moneda_segun"),
+        ({"tipo_acuerdo": "monto_fijo", "valor_acuerdo": 500}, "moneda_segun"),
+        ({"tipo_acuerdo": "porcentaje", "valor_acuerdo": 100}, "valor_valido"),
+        ({"tipo_acuerdo": "porcentaje", "valor_acuerdo": 10, "liquidado": True}, "liquidacion"),
+    ],
+)
+def test_la_base_valida_el_acuerdo(sesion, agencia_a, acuerdo, restriccion):
+    fijar_agencia(sesion, agencia_a.agencia_id)
+    sesion.add(
+        Consignacion(
+            agencia_id=agencia_a.agencia_id,
+            vehiculo_id=agencia_a.vehiculo_id,
+            consignante_id=agencia_a.cliente_id,
+            fecha_inicio="2026-12-12",
+            **acuerdo,
+        )
+    )
+    with pytest.raises(IntegrityError, match=restriccion):
         sesion.flush()

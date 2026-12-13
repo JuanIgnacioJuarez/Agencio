@@ -42,8 +42,10 @@ from alembic import command  # noqa: E402
 from app.db.session import SessionLocal, fijar_agencia  # noqa: E402
 from app.models import (  # noqa: E402
     Agencia,
+    CambioConsignacion,
     CambioPrecio,
     Cliente,
+    Consignacion,
     Conversacion,
     FotoVehiculo,
     MovimientoVehiculo,
@@ -190,6 +192,43 @@ def crear_agencia(nombre: str) -> DatosAgencia:
                 tipo="contado",
                 monto=Decimal("18500"),
                 moneda="USD",
+            )
+        )
+        # Un consignado ya retirado, con un cambio de acuerdo: no aparece en el stock.
+        consignado = Vehiculo(
+            **{
+                **datos_vehiculo(agencia_id, sucursal.id),
+                "origen": "consignacion",
+                "marca": "Fiat",
+                "modelo": "Uno",
+                "costo": None,
+                "moneda_costo": None,
+                "estado": "retirado",
+            }
+        )
+        s.add(consignado)
+        s.flush()
+        consignacion = Consignacion(
+            agencia_id=agencia_id,
+            vehiculo_id=consignado.id,
+            consignante_id=cliente.id,
+            tipo_acuerdo="porcentaje",
+            valor_acuerdo=Decimal("10"),
+            fecha_inicio=date(2026, 11, 1),
+            estado="retirada",
+        )
+        s.add(consignacion)
+        s.flush()
+        s.add(
+            CambioConsignacion(
+                agencia_id=agencia_id,
+                consignacion_id=consignacion.id,
+                usuario_id=usuario.id,
+                tipo_acuerdo_anterior="porcentaje",
+                valor_anterior=Decimal("8"),
+                tipo_acuerdo_nuevo="porcentaje",
+                valor_nuevo=Decimal("10"),
+                fecha=date(2026, 11, 15),
             )
         )
         # Historial y avisos: un traslado necesita una segunda sucursal.

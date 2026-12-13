@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.api import clientes, presupuestos, textos, ventas
 from app.core.fechas import ZONA, ahora, hoy
 from app.db.texto import contiene
-from app.models import Cliente, PagoVenta, Sucursal, Usuario, Vehiculo, Venta
+from app.models import Cliente, Consignacion, PagoVenta, Sucursal, Usuario, Vehiculo, Venta
 from app.models.enums import (
     Carroceria,
     Combustible,
@@ -235,13 +235,24 @@ def ver_ventas(datos: VerVentas, db: Session, usuario: Usuario) -> Resultado:
     )
 
     es_dueno = usuario.rol == Rol.DUENO
+    # La ganancia de un consignado sale del acuerdo.
+    consignaciones = {
+        c.vehiculo_id: c
+        for c in db.scalars(
+            select(Consignacion).where(
+                Consignacion.vehiculo_id.in_([vehiculo.id for _, vehiculo, *_ in filas])
+            )
+        )
+    }
     totales: dict[Moneda, dict[str, Any]] = {}
     lista = []
     for i, (venta, vehiculo, cliente, vendedor) in enumerate(filas):
         total = totales.setdefault(venta.moneda, {"cantidad": 0, "monto": Decimal(0)})
         total["cantidad"] += 1
         total["monto"] += venta.precio_final
-        ganancia = ventas.ganancia(venta, vehiculo) if es_dueno else None
+        ganancia = None
+        if es_dueno:
+            ganancia = ventas.ganancia(venta, vehiculo, consignaciones.get(vehiculo.id))
         if es_dueno:  # la ganancia que no se puede calcular se cuenta aparte
             if ganancia is None:
                 total["sin_ganancia"] = total.get("sin_ganancia", 0) + 1

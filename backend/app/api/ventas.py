@@ -8,6 +8,9 @@ Reglas (docs, sección 9 y decisiones 2 y 3):
 - Las líneas de pago, con la seña que entra sola, suman el precio final. Con montos en
   pesos y en dólares hace falta la cotización del dólar.
 - Una permuta da de alta el vehículo que entra, con costo igual al valor que se le tomó.
+- Un consignado se vende solo con acuerdo. Su permuta puede quedar para la agencia (entra
+  al stock) o para el consignante (no entra); lo decide el dueño, y si vende un vendedor
+  queda pendiente hasta que el dueño elija.
 - Todo en una transacción: o queda la venta completa o no queda nada.
 """
 
@@ -22,25 +25,31 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.clientes import obtener_cliente
+from app.api.consignaciones import comision, consignacion_del_vehiculo
 from app.api.deps import DB, Dueno, UsuarioActual
+from app.api.notificaciones import avisar_permuta_pendiente, resolver_aviso
 from app.api.presupuestos import esta_vencido, obtener_presupuesto
 from app.api.senas import sena_vigente
 from app.core.dinero import FaltaCotizacion, convertir, cubre
 from app.core.fechas import hoy
-from app.models import PagoVenta, Presupuesto, Sena, Usuario, Vehiculo, Venta
+from app.models import Consignacion, PagoVenta, Presupuesto, Sena, Usuario, Vehiculo, Venta
 from app.models.enums import (
     DestinoPermuta,
+    EstadoConsignacion,
     EstadoPresupuesto,
     EstadoSena,
     EstadoVehiculo,
     EstadoVenta,
     Origen,
     Rol,
+    TipoNotificacion,
     TipoPago,
 )
 from app.schemas.venta import (
+    DestinoDePermuta,
     PagoVentaLinea,
     PagoVentaSalida,
+    VehiculoPermuta,
     VentaCrear,
     VentaDueno,
     VentaVendedor,
@@ -67,15 +76,19 @@ def visibles(usuario: Usuario) -> Select[tuple[Venta]]:
     return consulta
 
 
-def ganancia(venta: Venta, vehiculo: Vehiculo) -> Decimal | None:
-    """Precio final menos costo (compra o permuta), en la moneda de la venta.
+def ganancia(
+    venta: Venta, vehiculo: Vehiculo, consignacion: Consignacion | None = None
+) -> Decimal | None:
+    """Lo que gana la agencia, en la moneda de la venta (docs, cálculo de la ganancia).
 
-    Sin costo (pendiente o consignación) o sin cotización para convertirlo, no se sabe.
-    Las consignaciones tienen su propia cuenta (paso 5).
+    Compra o permuta: precio final menos costo. Consignación: según el acuerdo. Sin costo
+    o sin cotización para convertir, no se sabe.
     """
-    if vehiculo.costo is None:
-        return None
     try:
+        if consignacion is not None:
+            return comision(consignacion, venta.precio_final, venta.moneda, venta.cotizacion_usd)
+        if vehiculo.costo is None:
+            return None
         costo = convertir(vehiculo.costo, vehiculo.moneda_costo, venta.moneda, venta.cotizacion_usd)
     except FaltaCotizacion:
         return None
@@ -92,7 +105,9 @@ def salida(db: Session, usuario: Usuario, venta: Venta) -> VentaDueno | VentaVen
     datos["pagos"] = [PagoVentaSalida.model_validate(p) for p in pagos]
     if usuario.rol != Rol.DUENO:
         return VentaVendedor(**datos)
-    return VentaDueno(**datos, ganancia=ganancia(venta, db.get(Vehiculo, venta.vehiculo_id)))
+    vehiculo = db.get(Vehiculo, venta.vehiculo_id)
+    consignacion = consignacion_del_vehiculo(db, vehiculo.id)
+    return VentaDueno(**datos, ganancia=ganancia(venta, vehiculo, consignacion))
 
 
 def obtener_venta(db: Session, usuario: Usuario, venta_id: uuid.UUID) -> Venta:
@@ -199,18 +214,70 @@ def _validar_fecha(fecha: date) -> None:
         raise _no_procesable(f"Solo se cargan ventas de los últimos {DIAS_HACIA_ATRAS} días")
 
 
+def _consignacion_a_vender(db: Session, vehiculo: Vehiculo) -> Consignacion | None:
+    """Un consignado se vende solo con el acuerdo cargado: sin él no hay liquidación."""
+    if vehiculo.origen != Origen.CONSIGNACION:
+        return None
+    consignacion = consignacion_del_vehiculo(db, vehiculo.id)
+    if consignacion is None or consignacion.estado != EstadoConsignacion.VIGENTE:
+        raise _conflicto(
+            "El vehículo está en consignación sin acuerdo: el dueño tiene que cargarlo"
+            " antes de venderlo"
+        )
+    return consignacion
+
+
+def _validar_destinos(
+    usuario: Usuario, lineas: list[PagoVentaLinea], consignacion: Consignacion | None
+) -> None:
+    for linea in lineas:
+        if linea.destino is None:
+            continue
+        if consignacion is None and linea.destino == DestinoPermuta.CONSIGNANTE:
+            raise _no_procesable(
+                "Solo la permuta de un vehículo en consignación puede quedar para el consignante"
+            )
+        if consignacion is not None and usuario.rol != Rol.DUENO:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "El destino de la permuta en una venta en consignación lo decide el dueño:"
+                " cargala sin destino y queda pendiente",
+            )
+
+
+def _entrar_permuta(
+    db: Session, venta: Venta, monto: Decimal, moneda, datos: VehiculoPermuta
+) -> Vehiculo:
+    """Da de alta el vehículo que entra en permuta para la agencia."""
+    entra = Vehiculo(
+        agencia_id=venta.agencia_id,
+        sucursal_id=venta.sucursal_id,
+        origen=Origen.PERMUTA,
+        # Su costo es el valor que se le tomó (docs, sección 9).
+        costo=monto,
+        moneda_costo=moneda,
+        **datos.model_dump(),
+    )
+    db.add(entra)
+    db.flush()  # trae el id del vehículo que entra
+    return entra
+
+
 def _guardar(
     db: Session,
+    usuario: Usuario,
     venta: Venta,
     vehiculo: Vehiculo,
     lineas: list[PagoVentaLinea],
     sena: Sena | None,
     presupuesto: Presupuesto | None,
+    consignacion: Consignacion | None,
 ) -> None:
     """Escribe la venta y todo lo que cambia con ella. El commit lo hace quien llama."""
     db.add(venta)
     db.flush()  # trae el id para las líneas
     pagos = []
+    hay_pendiente = False
     for linea in lineas:
         pago = PagoVenta(
             agencia_id=venta.agencia_id,
@@ -220,20 +287,16 @@ def _guardar(
             moneda=linea.moneda,
             detalle=linea.detalle,
         )
-        if linea.vehiculo is not None:
-            entra = Vehiculo(
-                agencia_id=venta.agencia_id,
-                sucursal_id=venta.sucursal_id,
-                origen=Origen.PERMUTA,
-                # Su costo es el valor que se le tomó (docs, sección 9).
-                costo=linea.monto,
-                moneda_costo=linea.moneda,
-                **linea.vehiculo.model_dump(),
-            )
-            db.add(entra)
-            db.flush()  # trae el id del vehículo que entra
-            pago.vehiculo_permuta_id = entra.id
-            pago.destino_permuta = DestinoPermuta.AGENCIA
+        if linea.tipo == TipoPago.PERMUTA:
+            # Si el vehículo no es consignado, la permuta siempre queda para la agencia.
+            destino = linea.destino or (DestinoPermuta.AGENCIA if consignacion is None else None)
+            pago.destino_permuta = destino
+            if destino == DestinoPermuta.AGENCIA:
+                entra = _entrar_permuta(db, venta, linea.monto, linea.moneda, linea.vehiculo)
+                pago.vehiculo_permuta_id = entra.id
+            elif destino is None:  # espera al dueño: se guarda el vehículo hasta entonces
+                pago.datos_permuta = linea.vehiculo.model_dump(mode="json")
+                hay_pendiente = True
         pagos.append(pago)
     # La seña entra sola como línea de pago y queda aplicada.
     if sena is not None:
@@ -253,6 +316,10 @@ def _guardar(
         db.add(pago)
 
     vehiculo.estado = EstadoVehiculo.VENDIDO
+    if consignacion is not None:
+        consignacion.estado = EstadoConsignacion.VENDIDA
+    if hay_pendiente:
+        avisar_permuta_pendiente(db, usuario, vehiculo)
     if presupuesto is not None:
         presupuesto.estado = EstadoPresupuesto.ACEPTADO
     # El vehículo ya se vendió: los demás presupuestos vigentes no siguen.
@@ -280,6 +347,8 @@ def crear(datos: VentaCrear, db: DB, usuario: UsuarioActual) -> VentaDueno | Ven
     presupuesto = _presupuesto_de_la_venta(db, usuario, datos)
     fecha = datos.fecha or hoy()
     _validar_fecha(fecha)
+    consignacion = _consignacion_a_vender(db, vehiculo)
+    _validar_destinos(usuario, datos.pagos, consignacion)
 
     if datos.precio_final is not None:
         precio, moneda = datos.precio_final, datos.moneda
@@ -315,7 +384,7 @@ def crear(datos: VentaCrear, db: DB, usuario: UsuarioActual) -> VentaDueno | Ven
         fecha=fecha,
     )
     try:
-        _guardar(db, venta, vehiculo, datos.pagos, sena, presupuesto)
+        _guardar(db, usuario, venta, vehiculo, datos.pagos, sena, presupuesto, consignacion)
         db.commit()  # todo o nada
     except IntegrityError as error:
         db.rollback()
@@ -340,6 +409,9 @@ def anular(venta_id: uuid.UUID, db: DB, dueno: Dueno) -> VentaDueno:
     venta = obtener_venta(db, dueno, venta_id)
     if venta.estado != EstadoVenta.CONFIRMADA:
         raise _conflicto("La venta ya está anulada")
+    consignacion = consignacion_del_vehiculo(db, venta.vehiculo_id)
+    if consignacion is not None and consignacion.liquidado:
+        raise _conflicto("La venta ya se liquidó al consignante: no se puede anular")
 
     ids_permuta = db.scalars(
         select(PagoVenta.vehiculo_permuta_id).where(
@@ -360,6 +432,48 @@ def anular(venta_id: uuid.UUID, db: DB, dueno: Dueno) -> VentaDueno:
     if venta.sena_id is not None:
         db.get(Sena, venta.sena_id).estado = EstadoSena.VIGENTE
         vehiculo.estado = EstadoVehiculo.SENADO
+    if consignacion is not None:  # vuelve a estar a la venta, con el mismo acuerdo
+        consignacion.estado = EstadoConsignacion.VIGENTE
+    resolver_aviso(db, venta.vehiculo_id, TipoNotificacion.PERMUTA_PENDIENTE)
     venta.estado = EstadoVenta.ANULADA
+    db.commit()
+    return salida(db, dueno, venta)
+
+
+# --- Permuta pendiente -----------------------------------------------------------------
+
+
+@router.post("/{venta_id}/permutas/{pago_id}", response_model=VentaDueno)
+def decidir_permuta(
+    venta_id: uuid.UUID, pago_id: uuid.UUID, datos: DestinoDePermuta, db: DB, dueno: Dueno
+) -> VentaDueno:
+    """El dueño decide para quién queda la permuta de la venta de un consignado.
+
+    Para la agencia, el vehículo entra al stock con su costo. Para el consignante, no
+    entra: se le descuenta de la liquidación.
+    """
+    venta = obtener_venta(db, dueno, venta_id)
+    pago = db.get(PagoVenta, pago_id, with_for_update=True)
+    if pago is None or pago.venta_id != venta.id or pago.tipo != TipoPago.PERMUTA:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Permuta no encontrada")
+    if venta.estado != EstadoVenta.CONFIRMADA:
+        raise _conflicto("La venta está anulada")
+    if pago.destino_permuta is not None:
+        raise _conflicto("El destino de esta permuta ya se decidió")
+    if datos.destino == DestinoPermuta.AGENCIA:
+        vehiculo = VehiculoPermuta.model_validate(pago.datos_permuta)
+        pago.vehiculo_permuta_id = _entrar_permuta(db, venta, pago.monto, pago.moneda, vehiculo).id
+    pago.destino_permuta = datos.destino
+    pago.datos_permuta = None  # ya no espera: o entró al stock o es del consignante
+    db.flush()
+    quedan = db.scalar(
+        select(PagoVenta.id).where(
+            PagoVenta.venta_id == venta.id,
+            PagoVenta.tipo == TipoPago.PERMUTA,
+            PagoVenta.destino_permuta.is_(None),
+        )
+    )
+    if quedan is None:
+        resolver_aviso(db, venta.vehiculo_id, TipoNotificacion.PERMUTA_PENDIENTE)
     db.commit()
     return salida(db, dueno, venta)

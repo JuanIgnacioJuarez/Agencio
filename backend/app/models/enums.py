@@ -127,6 +127,8 @@ class EstadoPresupuesto(StrEnum):
 class TipoNotificacion(StrEnum):
     COSTO_PENDIENTE = "costo_pendiente"
     CAMBIO_PRECIO = "cambio_precio"
+    ACUERDO_PENDIENTE = "acuerdo_pendiente"
+    PERMUTA_PENDIENTE = "permuta_pendiente"
 
 
 class EstadoSena(StrEnum):
@@ -152,3 +154,15 @@ class EstadoVenta(StrEnum):
 class DestinoPermuta(StrEnum):
     AGENCIA = "agencia"
     CONSIGNANTE = "consignante"
+
+
+class TipoAcuerdo(StrEnum):
+    PORCENTAJE = "porcentaje"
+    MONTO_FIJO = "monto_fijo"
+    PRECIO_PACTADO = "precio_pactado"
+
+
+class EstadoConsignacion(StrEnum):
+    VIGENTE = "vigente"
+    VENDIDA = "vendida"
+    RETIRADA = "retirada"

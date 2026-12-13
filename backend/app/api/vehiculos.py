@@ -8,7 +8,9 @@ Permisos (docs, "Roles y permisos"):
 - Trasladar entre sucursales: dueño y vendedor. Cada traslado queda registrado.
 
 Cada cambio de precio queda en CambioPrecio; si lo hace un vendedor, se avisa al dueño.
-Un vehículo propio sin costo genera un aviso de costo pendiente.
+Un vehículo propio sin costo genera un aviso de costo pendiente; uno en consignación sin
+acuerdo, un aviso de acuerdo pendiente. Un consignado con acuerdo no cambia de origen y
+se retira desde la consignación, no se archiva.
 """
 
 import logging
@@ -22,14 +24,17 @@ from app.almacenamiento import Almacen, get_almacen
 from app.api.deps import DB, Dueno, UsuarioActual
 from app.api.equipo import obtener_sucursal
 from app.api.notificaciones import (
+    avisar_acuerdo_pendiente,
     avisar_cambio_de_precio,
     avisar_costo_pendiente,
     necesita_costo,
     precio_legible,
+    resolver_aviso,
     resolver_costo_pendiente,
 )
 from app.models import (
     CambioPrecio,
+    Consignacion,
     FotoVehiculo,
     MovimientoVehiculo,
     PagoVenta,
@@ -39,7 +44,14 @@ from app.models import (
     Vehiculo,
     Venta,
 )
-from app.models.enums import EstadoVehiculo, Rol, TipoVehiculo
+from app.models.enums import (
+    EstadoConsignacion,
+    EstadoVehiculo,
+    Origen,
+    Rol,
+    TipoNotificacion,
+    TipoVehiculo,
+)
 from app.schemas.vehiculo import (
     ESTADOS_EDITABLES,
     CambioPrecioSalida,
@@ -75,6 +87,10 @@ def para(usuario: Usuario, vehiculo: Vehiculo) -> VehiculoDueno | VehiculoVended
 
 def _sin_permiso_de_costo() -> HTTPException:
     return HTTPException(status.HTTP_403_FORBIDDEN, "Solo el dueño puede cargar o ver el costo")
+
+
+def _consignacion(db: DB, vehiculo_id: uuid.UUID) -> Consignacion | None:
+    return db.scalar(select(Consignacion).where(Consignacion.vehiculo_id == vehiculo_id))
 
 
 def obtener_vehiculo(db: DB, vehiculo_id: uuid.UUID) -> Vehiculo:
@@ -130,6 +146,8 @@ def crear(datos: VehiculoCrear, db: DB, usuario: UsuarioActual):
     db.flush()  # trae el id, que va en el aviso
     if necesita_costo(vehiculo):
         avisar_costo_pendiente(db, usuario, vehiculo)
+    if vehiculo.origen == Origen.CONSIGNACION:  # el acuerdo lo carga el dueño, aparte
+        avisar_acuerdo_pendiente(db, usuario, vehiculo)
     db.commit()
     db.refresh(vehiculo)  # devuelve los valores como quedaron en la base
     return para(usuario, vehiculo)
@@ -152,6 +170,14 @@ def editar(vehiculo_id: uuid.UUID, datos: VehiculoEditar, db: DB, usuario: Usuar
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             f"Un vehículo {vehiculo.estado.value} no se puede editar",
+        )
+
+    consignacion = _consignacion(db, vehiculo.id)
+    cambia_origen = cambios.get("origen", vehiculo.origen) != vehiculo.origen
+    if cambia_origen and consignacion is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "El vehículo tiene un acuerdo de consignación: no se le cambia el origen",
         )
 
     # Las reglas que combinan campos se validan sobre el resultado final.
@@ -183,6 +209,11 @@ def editar(vehiculo_id: uuid.UUID, datos: VehiculoEditar, db: DB, usuario: Usuar
         if usuario.rol != Rol.DUENO:
             avisar_cambio_de_precio(db, usuario, vehiculo, legible_antes, precio_legible(vehiculo))
 
+    if cambia_origen and vehiculo.origen == Origen.CONSIGNACION:
+        avisar_acuerdo_pendiente(db, usuario, vehiculo)
+    elif cambia_origen:
+        resolver_aviso(db, vehiculo.id, TipoNotificacion.ACUERDO_PENDIENTE)
+
     # El aviso se crea cuando empieza a faltar el costo, no en cada edición.
     if not necesita_costo(vehiculo):
         resolver_costo_pendiente(db, vehiculo.id)
@@ -203,8 +234,16 @@ def archivar(vehiculo_id: uuid.UUID, db: DB, _: Dueno) -> None:
             status.HTTP_409_CONFLICT,
             f"Un vehículo {vehiculo.estado.value} no se puede archivar",
         )
+    consignacion = _consignacion(db, vehiculo.id)
+    if consignacion is not None and consignacion.estado == EstadoConsignacion.VIGENTE:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "El vehículo está en consignación: retiralo desde la consignación",
+        )
     vehiculo.estado = EstadoVehiculo.RETIRADO
-    resolver_costo_pendiente(db, vehiculo.id)  # ya no está a la venta
+    # Ya no está a la venta: no hace falta ni el costo ni el acuerdo.
+    resolver_costo_pendiente(db, vehiculo.id)
+    resolver_aviso(db, vehiculo.id, TipoNotificacion.ACUERDO_PENDIENTE)
     db.commit()
 
 

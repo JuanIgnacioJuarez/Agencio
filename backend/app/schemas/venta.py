@@ -35,15 +35,27 @@ class VehiculoPermuta(_VehiculoPermutaBase):
 
 
 class PagoVentaLinea(PagoLinea):
-    """Una línea de pago. Si es una permuta, trae el vehículo que entra al stock."""
+    """Una línea de pago. Si es una permuta, trae el vehículo que entra al stock.
+
+    En la venta de un consignado, el dueño elige el destino de la permuta. Sin destino
+    queda pendiente; para el consignante no entra al stock y no hace falta el vehículo.
+    """
 
     vehiculo: VehiculoPermuta | None = None
+    destino: DestinoPermuta | None = None
 
     @model_validator(mode="after")
     def _permuta_con_vehiculo(self) -> "PagoVentaLinea":
-        if (self.tipo == TipoPago.PERMUTA) != (self.vehiculo is not None):
-            raise ValueError("Una permuta lleva el vehículo que entra, y solo una permuta lo lleva")
+        if self.tipo != TipoPago.PERMUTA:
+            if self.vehiculo is not None or self.destino is not None:
+                raise ValueError("El vehículo y el destino van solo en una permuta")
+        elif self.vehiculo is None and self.destino != DestinoPermuta.CONSIGNANTE:
+            raise ValueError("Una permuta lleva el vehículo que entra")
         return self
+
+
+class DestinoDePermuta(BaseModel):
+    destino: DestinoPermuta
 
 
 class VentaCrear(BaseModel):
@@ -73,11 +85,13 @@ class VentaCrear(BaseModel):
 class PagoVentaSalida(BaseModel):
     model_config = {"from_attributes": True}
 
+    id: uuid.UUID
     tipo: TipoPago
     monto: Decimal
     moneda: Moneda
     detalle: str | None
     vehiculo_permuta_id: uuid.UUID | None
+    # Vacío en una permuta: falta que el dueño decida su destino.
     destino_permuta: DestinoPermuta | None
 
 

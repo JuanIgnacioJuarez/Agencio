@@ -42,6 +42,10 @@ Si algo choca, `docs/decisiones.md` manda sobre los PDF. Cada decisión nueva se
 3. Agregá RLS a mano (regla 2) y que el `downgrade` deshaga todo.
 4. `uv run alembic upgrade head`, y probá `downgrade -1` y de nuevo `upgrade head`.
    Los tests migran `agencio_test` solos.
+5. **Antes de `downgrade -1`, confirmá con `alembic current` que la base está en la
+   migración nueva.** Si el `upgrade` falló, la base sigue en la anterior y `downgrade -1`
+   deshace una migración que ya andaba (y sus datos). No filtres la salida de alembic con
+   `grep`: un error escondido parece un éxito.
 
 ## Tests y verificación
 

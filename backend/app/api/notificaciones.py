@@ -1,9 +1,13 @@
 """Notificaciones: avisos al dueño sobre el stock.
 
-Hoy hay dos (docs, "Roles y permisos"):
+Hay cuatro (docs, "Roles y permisos", y bloque de producto, paso 5):
 - Costo pendiente: un vehículo propio (compra o permuta) quedó sin costo. Se marca
   leída sola cuando se carga el costo, se archiva o pasa a consignación.
 - Cambio de precio hecho por un vendedor.
+- Acuerdo pendiente: un vehículo en consignación todavía no tiene acuerdo. Se marca
+  leída sola cuando el dueño carga el acuerdo, se archiva o deja de ser consignación.
+- Permuta pendiente: en la venta de un consignado, falta decidir si la permuta queda
+  para la agencia o para el consignante. Se marca leída sola cuando se decide.
 
 Cada usuario ve solo las suyas. Las crean las operaciones (vehículos), nunca el cliente.
 """
@@ -63,16 +67,42 @@ def avisar_costo_pendiente(db: Session, usuario: Usuario, vehiculo: Vehiculo) ->
     )
 
 
-def resolver_costo_pendiente(db: Session, vehiculo_id: uuid.UUID) -> None:
-    """Ya no falta el costo: los avisos pendientes de ese vehículo quedan leídos."""
+def resolver_aviso(db: Session, vehiculo_id: uuid.UUID, tipo: TipoNotificacion) -> None:
+    """Lo que se avisaba ya se resolvió: esos avisos del vehículo quedan leídos."""
     db.execute(
         update(Notificacion)
         .where(
             Notificacion.vehiculo_id == vehiculo_id,
-            Notificacion.tipo == TipoNotificacion.COSTO_PENDIENTE,
+            Notificacion.tipo == tipo,
             Notificacion.leida.is_(False),
         )
         .values(leida=True)
+    )
+
+
+def resolver_costo_pendiente(db: Session, vehiculo_id: uuid.UUID) -> None:
+    resolver_aviso(db, vehiculo_id, TipoNotificacion.COSTO_PENDIENTE)
+
+
+def avisar_acuerdo_pendiente(db: Session, usuario: Usuario, vehiculo: Vehiculo) -> None:
+    notificar_duenos(
+        db,
+        usuario.agencia_id,
+        TipoNotificacion.ACUERDO_PENDIENTE,
+        vehiculo.id,
+        f"Falta cargar el acuerdo de consignación del {nombre_vehiculo(vehiculo)}"
+        f" (lo cargó {usuario.nombre}). Sin acuerdo no se puede vender.",
+    )
+
+
+def avisar_permuta_pendiente(db: Session, usuario: Usuario, vehiculo: Vehiculo) -> None:
+    notificar_duenos(
+        db,
+        usuario.agencia_id,
+        TipoNotificacion.PERMUTA_PENDIENTE,
+        vehiculo.id,
+        f"{usuario.nombre} vendió el {nombre_vehiculo(vehiculo)}, que está en consignación, con"
+        " una permuta: decidí si queda para la agencia o para el consignante.",
     )
 
 
