@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api import clientes, presupuestos, textos, ventas
+from app.api import clientes, metricas, presupuestos, textos, ventas
 from app.core.fechas import ZONA, ahora, hoy
 from app.db.texto import contiene
 from app.models import Cliente, Consignacion, PagoVenta, Sucursal, Usuario, Vehiculo, Venta
@@ -43,7 +43,7 @@ from app.schemas.presupuesto import PresupuestoCrear
 
 log = logging.getLogger(__name__)
 
-EN_STOCK = (EstadoVehiculo.DISPONIBLE, EstadoVehiculo.EN_PREPARACION, EstadoVehiculo.SENADO)
+EN_STOCK = metricas.EN_STOCK
 ESCRITURAS = {"crear_cliente", "crear_presupuesto"}  # las que crean datos
 
 
@@ -286,6 +286,64 @@ def ver_ventas(datos: VerVentas, db: Session, usuario: Usuario) -> Resultado:
     )
 
 
+# --- ver_metricas ------------------------------------------------------------------------
+
+
+class VerMetricas(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    desde: date | None = None
+    hasta: date | None = None
+
+
+def _por_moneda(montos) -> dict[str, int | float]:
+    # {"USD": 4500} en vez de [{"moneda": "USD", "monto": "4500.00"}]: menos tokens.
+    return {m.moneda.value: _numero(m.monto) for m in montos}
+
+
+def ver_metricas(datos: VerMetricas, db: Session, usuario: Usuario) -> Resultado:
+    """Las métricas del dueño, las mismas que la API, en JSON compacto."""
+    if usuario.rol != Rol.DUENO:
+        return Resultado("Las métricas las ve solo el dueño", es_error=True)
+    m = metricas.calcular(db, *metricas.periodo(datos.desde, datos.hasta))
+    stock, deuda = m.stock, m.deuda_consignantes
+    resultado = {
+        "desde": m.fecha_desde.isoformat(),
+        "hasta": m.fecha_hasta.isoformat(),
+        "vendidos": m.vendidos,
+        "ganancia": _por_moneda(m.ganancia),
+        "sin_ganancia": m.sin_ganancia,
+        "dias_hasta_vender": _numero_o_nulo(m.dias_hasta_vender),
+        "por_mes": [  # solo los meses con ventas
+            {"mes": mes.mes, "vendidos": mes.vendidos, "ganancia": _por_moneda(mes.ganancia)}
+            | ({"sin_ganancia": mes.sin_ganancia} if mes.sin_ganancia else {})
+            for mes in m.por_mes
+            if mes.vendidos
+        ],
+        "por_vendedor": [
+            {
+                "nombre": v.nombre,
+                "vendidos": v.vendidos,
+                "facturado": _por_moneda(v.facturado),
+                "ganancia": _por_moneda(v.ganancia),
+            }
+            for v in m.por_vendedor
+        ],
+        "stock": {
+            "vehiculos": stock.vehiculos,
+            "dias_promedio": _numero_o_nulo(stock.dias_promedio),
+            "capital_invertido": _por_moneda(stock.capital_invertido),
+            "sin_costo": stock.sin_costo,
+        },
+        "deuda_consignantes": {
+            "total": _por_moneda(deuda.total),
+            "consignaciones": deuda.consignaciones,
+            "sin_calcular": deuda.sin_calcular,
+        },
+    }
+    return Resultado(_json(resultado))
+
+
 # --- crear_cliente y crear_presupuesto ---------------------------------------------------
 
 
@@ -437,6 +495,35 @@ DEFINICIONES: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "ver_metricas",
+        "description": (
+            "Métricas del negocio, solo para el dueño: vehículos vendidos y ganancia del "
+            "período (total y por mes con ventas), días promedio de la carga a la venta y "
+            "ventas por vendedor. Además, de hoy: vehículos en stock con su antigüedad "
+            "promedio, capital invertido (costo de los propios en stock) y deuda con "
+            "consignantes (lo que falta liquidarles). Sin fechas, los últimos 12 meses. Los "
+            "montos van por moneda: no sumes pesos con dólares. `sin_ganancia` y "
+            "`sin_costo` cuentan los que no entran en el total por falta de datos; "
+            "`sin_calcular` cuenta las deudas que todavía no se pueden calcular."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "desde": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Primer día incluido, AAAA-MM-DD",
+                },
+                "hasta": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Último día incluido, AAAA-MM-DD (por defecto, hoy)",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "crear_cliente",
         "description": (
             "Da de alta un cliente nuevo, asignado al usuario actual. Usala solo con datos "
@@ -493,6 +580,7 @@ _HERRAMIENTAS: dict[str, tuple[type[BaseModel], Callable[..., Resultado]]] = {
     "buscar_clientes": (BuscarClientes, buscar_clientes),
     "buscar_info_agencia": (BuscarInfoAgencia, buscar_info_agencia),
     "ver_ventas": (VerVentas, ver_ventas),
+    "ver_metricas": (VerMetricas, ver_metricas),
     "crear_cliente": (CrearCliente, crear_cliente),
     "crear_presupuesto": (CrearPresupuesto, crear_presupuesto),
 }
@@ -526,6 +614,10 @@ def ejecutar(nombre: str, entrada: dict[str, Any], db: Session, usuario: Usuario
 
 def _numero(valor: Decimal) -> int | float:
     return int(valor) if valor == valor.to_integral_value() else float(valor)
+
+
+def _numero_o_nulo(valor: Decimal | None) -> int | float | None:
+    return None if valor is None else _numero(valor)
 
 
 def _json(datos: Any) -> str:

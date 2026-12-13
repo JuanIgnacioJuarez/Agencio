@@ -226,7 +226,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Vendedor de la venta:** por defecto, quien la carga. El dueño se la puede asignar a otro usuario activo de la agencia (cuenta para las métricas por vendedor). Si un vendedor intenta asignarla a otro, 403.
 - **Fecha:** hoy, en hora argentina, o una anterior de hasta 60 días, para cargar ventas cerradas antes. Nunca futura.
 - **Permisos:** el dueño ve todas, con `ganancia`; el vendedor, solo las suyas, sin ganancia, y solo a sus clientes. El vendedor sí ve el monto de las líneas de permuta, porque lo negoció él.
-- **Ganancia:** en compra o permuta, precio final menos costo, convertido con la cotización de la venta. En consignación, según el acuerdo (paso 5). Queda en `null` si falta el costo o la cotización para convertirlo. Las métricas llegan en el paso 6.
+- **Ganancia:** en compra o permuta, precio final menos costo, convertido con la cotización de la venta. En consignación, según el acuerdo (paso 5). Queda en `null` si falta el costo o la cotización para convertirlo. La suman las métricas (paso 6).
 - **Anular** (`/ventas/{id}/anular`, solo el dueño): la venta queda `anulada`, sin borrarse. El vehículo vuelve a `disponible` o, si tenía una seña aplicada, a `senado`, con la seña otra vez `vigente`. Los vehículos que entraron en permuta se archivan (`retirado`) si siguen disponibles o en preparación. Si ya se señaron o vendieron, la anulación da 409 y hay que resolver eso antes. Los presupuestos no se tocan.
 - **Herramienta `ver_ventas`** del asistente: ventas confirmadas de un período (`desde`, `hasta`), con totales por moneda y hasta 20 filas. Para el dueño trae también vendedor, ganancia (con la suma por moneda y cuántas quedaron sin calcular) y si hubo permuta. El vendedor ve solo las suyas, sin esos datos. El system prompt no cambió: la regla de que el vendedor no ve ganancias ya estaba.
 - **Evals:** 5 casos nuevos (35 en total): ventas del mes con ganancia, ventas por vendedor, un vendedor que pide sus ventas, un vendedor que pide la ganancia de una venta y registrar una venta (fuera de alcance). La agencia de prueba suma un Ford Ka, y el Onix y el Ka se venden por la API, ya no marcándolos vendidos a mano. Un test arma esa agencia sin llamar a la IA.
@@ -248,6 +248,21 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Retirar** (`/consignaciones/{id}/retirar`): solo vigente y con el vehículo disponible o en preparación. Uno señado primero tiene que cerrar la seña. El vehículo pasa a `retirado` y sus presupuestos vigentes, a `rechazado`.
 - **Borrado real:** un consignado cargado por error, sin operaciones, se borra con su consignación y su historial (borrado en cascada).
 - **Migración:** los avisos nuevos se agregan al enum con `ALTER TYPE ... ADD VALUE`. El `downgrade` rehace el tipo sin ellos, porque Postgres no saca valores de un enum, y borra antes los avisos de esos tipos.
+
+## Métricas del dueño (bloque de producto, paso 6)
+
+- **Un endpoint** (`GET /metricas`, solo el dueño) con todo junto: vendidos y ganancia del período (total, por mes y por vendedor, con lo facturado), días promedio de la carga a la venta, stock actual con su antigüedad promedio, capital invertido y deuda con consignantes. Sin fechas, los últimos 12 meses (el actual incluido, desde el día 1). El período va de hasta dos años, para poder comparar un año con el anterior.
+- **Montos por moneda, sin convertir:** pesos y dólares van en totales separados. Convertir exige una cotización y cada venta tiene la suya o ninguna; el dueño ve los dos números.
+- **Sin IA y sin duplicar reglas:** los conteos y promedios salen de SQL. La ganancia de cada venta y la deuda con consignantes usan las mismas funciones que las ventas y las consignaciones (`ganancia` y `calcular_liquidacion`). Con el volumen de una agencia, calcular venta por venta es instantáneo.
+- **Lo que no se puede calcular se cuenta, no se esconde:** `sin_ganancia` (ventas sin costo o sin cotización), `sin_costo` (vehículos propios en stock sin costo: el capital queda corto) y `sin_calcular` (deudas con una permuta sin destino o sin cotización).
+- **Días en stock, las dos lecturas:** cuánto tardan en venderse (de la carga a la venta, para los vendidos en el período) y cuánto llevan los que siguen en stock (disponibles, en preparación y señados). El ingreso es la fecha de carga, como en `buscar_vehiculos`. Una venta cargada con fecha anterior a la carga del vehículo cuenta como 0 días.
+- **Capital invertido:** costo de los vehículos propios en stock (compra y permuta). Los consignados no cuentan: no son de la agencia. Los archivados y retirados, tampoco.
+- **Deuda con consignantes:** consignaciones vendidas y sin liquidar, con lo que se le debe a cada consignante según la liquidación. Es de hoy, no del período.
+- **Ventas anuladas:** no cuentan en nada.
+- **Herramienta `ver_metricas`** del asistente: las mismas métricas, en JSON compacto (montos como `{"USD": 4500}` y solo los meses con ventas). Al vendedor le devuelve un error de permisos. Está en la lista para todos, como las demás: así el prefijo cacheado es igual para cualquier usuario.
+- **Evals:** 3 casos nuevos (38 en total): capital invertido, días para vender y un vendedor que pide el capital. Un test calcula esos números con la API sobre la agencia de prueba, así los casos no quedan midiendo un número viejo. `ventas-por-vendedor` ahora acepta `ver_ventas` o `ver_metricas` (regla nueva `herramientas_alguna`): en la primera corrida el modelo usó `ver_metricas`, que es tan válida como la otra, y el caso fallaba por cómo estaba escrito, no por la respuesta.
+- **Primera corrida** (13/12/2026, categorías métricas, ventas y permisos): 12/13, USD 0,08. La única falla fue la de `ventas-por-vendedor` de arriba. Con el caso corregido, pasó (USD 0,015).
+- **Pendiente de medir** (lo corre Nacho): el prefijo fijo con `count_tokens` (creció con la herramienta nueva).
 
 ## Hoja de ruta
 

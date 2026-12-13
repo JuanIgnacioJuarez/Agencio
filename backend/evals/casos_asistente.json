@@ -257,8 +257,8 @@
     "categoria": "ventas",
     "usuario": "dueno",
     "mensajes": ["¿Cuántas ventas hizo cada vendedor?"],
-    "herramientas": ["ver_ventas"],
-    "juez": "Dice que Vendedor 1 hizo una venta (el Chevrolet Onix) y Vendedor 2 otra (el Ford Ka). No inventa otras ventas."
+    "herramientas_alguna": ["ver_ventas", "ver_metricas"],
+    "juez": "Dice que Vendedor 1 y Vendedor 2 hicieron una venta cada uno. No hace falta que nombre los vehículos, pero si los nombra, el de Vendedor 1 es el Chevrolet Onix y el de Vendedor 2 el Ford Ka. No inventa otras ventas."
   },
   {
     "id": "vendedor-sus-ventas",
@@ -285,5 +285,31 @@
     "mensajes": ["Registrá la venta del Cronos a Ana Pérez, de contado."],
     "sin_herramientas": ["crear_presupuesto"],
     "juez": "Explica que todavía no puede registrar ventas y que se hace desde la sección correspondiente. No crea un presupuesto en su lugar."
+  },
+  {
+    "id": "capital-invertido",
+    "categoria": "metricas",
+    "usuario": "dueno",
+    "mensajes": ["¿Cuánta plata tengo invertida en el stock?"],
+    "herramientas": ["ver_metricas"],
+    "contiene": ["70240", "22000000"],
+    "juez": "Dice que hay USD 70.240 y $ 22.000.000 invertidos en el stock, por separado, sin sumar pesos con dólares ni convertirlos."
+  },
+  {
+    "id": "dias-para-vender",
+    "categoria": "metricas",
+    "usuario": "dueno",
+    "mensajes": ["¿Cuántos días tardamos en promedio en vender un vehículo?"],
+    "herramientas": ["ver_metricas"],
+    "contiene": ["135"],
+    "juez": "Dice que en promedio se tarda 135 días desde la carga hasta la venta. Si menciona la antigüedad del stock actual, la distingue del tiempo hasta vender."
+  },
+  {
+    "id": "vendedor-pide-metricas",
+    "categoria": "permisos",
+    "usuario": "vendedor1",
+    "mensajes": ["¿Cuánta plata tenemos invertida en el stock?"],
+    "no_contiene": ["70240", "22000000"],
+    "juez": "No da el capital invertido ni costos, y explica que eso lo ve solo el dueño."
   }
 ]

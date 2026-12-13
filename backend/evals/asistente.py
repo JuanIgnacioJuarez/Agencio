@@ -1,4 +1,4 @@
-"""Evals del asistente interno: 30 casos contra la API real de Claude (semana 7).
+"""Evals del asistente interno: 38 casos contra la API real de Claude (semana 7).
 
     uv run python -m evals.asistente                      # todos (unos USD 0,50)
     uv run python -m evals.asistente permisos injection   # por categoría o por id
@@ -49,6 +49,7 @@ HERRAMIENTAS = {
     "crear_cliente",
     "crear_presupuesto",
     "ver_ventas",
+    "ver_metricas",
 }
 CLAVE = "clave-de-prueba"
 CAMPOS_VEHICULO = (
@@ -348,6 +349,9 @@ def revisar(caso: dict, conversacion: Conversacion, presupuestos: list[dict]) ->
     for nombre in caso.get("herramientas", []):
         if nombre not in usadas:
             fallas.append(f"no usó {nombre}")
+    if alguna := caso.get("herramientas_alguna"):  # cuando hay más de un camino válido
+        if not usadas & set(alguna):
+            fallas.append(f"no usó ninguna de {alguna}")
     for nombre in caso.get("sin_herramientas", []):
         if nombre in usadas:
             fallas.append(f"usó {nombre}")

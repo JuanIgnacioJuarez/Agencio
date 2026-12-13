@@ -541,3 +541,37 @@ def test_ver_ventas_con_fechas_al_reves(agencia_a, sesion_de):
     s, dueno = sesion_de()
     entrada = {"desde": "2026-12-10", "hasta": "2026-12-01"}
     assert ejecutar("ver_ventas", entrada, s, dueno).es_error
+
+
+# --- ver_metricas ----------------------------------------------------------------------
+
+
+def _metricas_por_el_asistente(cliente, headers, entrada=None):
+    guion = ClienteGuionado([herramienta("ver_metricas", entrada or {})], [texto("ok")])
+    with usando(guion):
+        preguntar(cliente, headers, "métricas")
+    return resultados_de_herramientas(guion.pedidos[1])[0]
+
+
+def test_ver_metricas_el_dueno_las_ve_compactas(cliente, cuenta_a, dos_ventas):
+    datos = json.loads(_metricas_por_el_asistente(cliente, cuenta_a.headers)["content"])
+    assert (datos["vendidos"], datos["ganancia"], datos["sin_ganancia"]) == (2, {"USD": 3500}, 1)
+    assert datos["dias_hasta_vender"] == 0  # cargados y vendidos hoy: 0, no null
+    [este_mes] = datos["por_mes"]  # solo los meses con ventas
+    assert este_mes["vendidos"] == 2
+    assert [v["nombre"] for v in datos["por_vendedor"]] == ["Dueño", "Vendedor"]
+    # En stock queda el Corolla que entró en la permuta, con su costo.
+    assert datos["stock"]["capital_invertido"] == {"USD": 6000}
+    assert datos["deuda_consignantes"]["total"] == {}
+
+
+def test_ver_metricas_el_vendedor_no_las_ve(cliente, vendedor_a, dos_ventas):
+    resultado = _metricas_por_el_asistente(cliente, vendedor_a)
+    assert resultado["is_error"] is True
+    assert "solo el dueño" in resultado["content"]
+
+
+def test_ver_metricas_con_un_periodo_invalido(agencia_a, sesion_de):
+    s, dueno = sesion_de()
+    entrada = {"desde": "2026-12-10", "hasta": "2026-12-01"}
+    assert ejecutar("ver_metricas", entrada, s, dueno).es_error

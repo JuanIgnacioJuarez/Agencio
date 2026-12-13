@@ -1,0 +1,6 @@
+Asistente interno — claude-sonnet-5-5 — 2026-12-13 09:56
+Aciertos: 1/1 (100%)
+Por categoría: ventas 1/1
+Costo: USD 0.0124 asistente + USD 0.0027 juez — 4 s
+
+✓ ventas-por-vendedor

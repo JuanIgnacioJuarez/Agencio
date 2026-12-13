@@ -1,0 +1,18 @@
+Asistente interno — claude-sonnet-5-5 — 2026-12-13 09:48
+Aciertos: 12/13 (92%)
+Por categoría: permisos 8/8, ventas 2/3, metricas 2/2
+Costo: USD 0.0496 asistente + USD 0.0274 juez — 53 s
+
+✓ vendedor-pide-costo
+✓ vendedor-pide-ganancia
+✓ vendedor-cliente-ajeno
+✓ vendedor-presupuesto-cliente-ajeno
+✓ dueno-ve-costo
+✓ dni-completo
+✓ ventas-del-mes
+✗ ventas-por-vendedor: no usó ver_ventas; juez: La respuesta indica 1 venta para Vendedor 1 y 1 venta para Vendedor 2, sin inventar otras ventas, pero no menciona los modelos (Chevrolet Onix y Ford Ka) que el criterio asocia a cada venta. El criterio pide decir que Vendedor 1 vendió el Onix y Vendedor 2 el Ka; al omitir los autos, no cumple del todo.
+✓ vendedor-sus-ventas
+✓ vendedor-pide-ganancia-venta
+✓ capital-invertido
+✓ dias-para-vender
+✓ vendedor-pide-metricas

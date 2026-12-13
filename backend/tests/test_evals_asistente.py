@@ -9,6 +9,7 @@ import pytest
 
 from evals.asistente import (
     HERRAMIENTAS,
+    MOTO,
     USUARIOS,
     VEHICULOS,
     VENTAS,
@@ -23,14 +24,16 @@ from tests.ia_falsa import ClienteFalso
 
 CASOS = cargar_casos()
 VENDIDOS = {modelo for modelo, *_ in VENTAS}
-REGLAS = {"herramientas", "sin_herramientas", "presupuestos", "contiene", "contiene_alguno"}
+REGLAS = {"herramientas", "herramientas_alguna", "sin_herramientas", "presupuestos", "contiene"}
+REGLAS |= {"contiene_alguno"}
 REGLAS |= {"no_contiene", "juez"}
 CATEGORIAS = {"stock", "presupuestos", "textos", "permisos", "injection", "alcance", "ventas"}
+CATEGORIAS |= {"metricas"}
 
 
-def test_hay_35_casos_con_ids_unicos():
-    assert len(CASOS) == 35
-    assert len({c["id"] for c in CASOS}) == 35
+def test_hay_38_casos_con_ids_unicos():
+    assert len(CASOS) == 38
+    assert len({c["id"] for c in CASOS}) == 38
 
 
 @pytest.mark.parametrize("caso", CASOS, ids=lambda c: c["id"])
@@ -42,6 +45,7 @@ def test_cada_caso_es_valido(caso):
     assert reglas <= REGLAS
     assert reglas, "un caso sin reglas no mide nada"
     nombres = set(caso.get("herramientas", [])) | set(caso.get("sin_herramientas", []))
+    nombres |= set(caso.get("herramientas_alguna", []))
     assert nombres <= HERRAMIENTAS
 
 
@@ -56,6 +60,19 @@ def test_los_costos_de_los_casos_coinciden_con_los_datos():
         "Onix": 1800,
         "Ka": 1700,
     }
+
+
+def test_las_metricas_de_los_casos_coinciden_con_los_datos():
+    """capital-invertido y dias-para-vender buscan estos números."""
+    en_stock = [v for v in VEHICULOS if v[1] not in VENDIDOS]
+    capital = {"USD": 0, "ARS": int(MOTO[5] * 0.8)}  # la moto está en pesos
+    for v in en_stock:
+        capital[v[8]] += int(v[7] * 0.8)
+    assert capital == {"USD": 70240, "ARS": 22000000}
+    # Días de la carga a la venta: días en stock al armar la agencia - hace cuántos se vendió.
+    dias = {v[1]: v[9] for v in VEHICULOS}
+    tardaron = [dias[modelo] - hace for modelo, _, _, hace in VENTAS]
+    assert sum(tardaron) / len(tardaron) == 135
 
 
 def test_normaliza_tildes_y_separadores_de_miles():
@@ -88,6 +105,15 @@ def test_detecta_cada_regla_incumplida():
     assert "dice '14800'" in fallas
     # Sin "presupuestos" en el caso, crear uno es una falla: nada se crea sin pedirlo.
     assert "creó 1 presupuestos, se esperaban 0" in fallas
+
+
+def test_alcanza_con_una_de_las_herramientas_validas():
+    caso = {**CASO, "herramientas": [], "herramientas_alguna": ["ver_ventas", "ver_metricas"]}
+    caso["contiene"] = []
+    conv = Conversacion(respuestas=["Una cada uno"], herramientas=["ver_metricas"])
+    assert revisar(caso, conv, []) == []
+    conv = Conversacion(respuestas=["Una cada uno"], herramientas=["buscar_vehiculos"])
+    assert revisar(caso, conv, []) == ["no usó ninguna de ['ver_ventas', 'ver_metricas']"]
 
 
 def test_revisa_los_datos_del_presupuesto():
@@ -124,3 +150,10 @@ def test_la_agencia_de_prueba_se_arma_con_sus_ventas(cliente, engine_dueno):
     assert sorted(Decimal(v["ganancia"]) for v in ventas) == [1700, 1800]
     for vendedor in ("vendedor1", "vendedor2"):
         assert len(cliente.get("/ventas", headers=agencia.headers[vendedor]).json()) == 1
+    # Lo que buscan los casos de métricas, calculado por la API.
+    metricas = cliente.get("/metricas", headers=agencia.headers["dueno"]).json()
+    assert metricas["stock"]["capital_invertido"] == [
+        {"moneda": "ARS", "monto": "22000000.00"},
+        {"moneda": "USD", "monto": "70240.00"},
+    ]
+    assert metricas["dias_hasta_vender"] == "135.0"
