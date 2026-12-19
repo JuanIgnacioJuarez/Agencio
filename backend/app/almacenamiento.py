@@ -1,6 +1,6 @@
-"""Dónde se guardan los archivos (fotos): una carpeta local o Cloudflare R2.
+"""Dónde se guardan los archivos (fotos y logos): una carpeta local o Cloudflare R2.
 
-La API no sabe cuál usa: pide `get_almacen()` y llama a guardar, borrar y url. En los
+La API no sabe cuál usa: pide `get_almacen()` y llama a guardar, borrar, url y leer. En los
 tests se reemplaza por uno en memoria.
 
 R2 habla el mismo protocolo que Amazon S3, por eso se usa boto3 apuntando al endpoint
@@ -25,6 +25,7 @@ class Almacen(Protocol):
     def guardar(self, ruta: str, datos: bytes, tipo: str) -> None: ...
     def borrar(self, ruta: str) -> None: ...
     def url(self, ruta: str) -> str: ...
+    def leer(self, ruta: str) -> bytes | None: ...  # None si no existe
 
 
 class AlmacenLocal:
@@ -51,6 +52,10 @@ class AlmacenLocal:
     def url(self, ruta: str) -> str:
         return f"{self.url_base}/{ruta}"
 
+    def leer(self, ruta: str) -> bytes | None:
+        archivo = self._archivo(ruta)
+        return archivo.read_bytes() if archivo.is_file() else None
+
 
 class AlmacenR2:
     def __init__(
@@ -76,6 +81,13 @@ class AlmacenR2:
 
     def url(self, ruta: str) -> str:
         return f"{self.url_publica}/{ruta}"
+
+    def leer(self, ruta: str) -> bytes | None:
+        try:
+            respuesta = self.cliente.get_object(Bucket=self.bucket, Key=ruta)
+        except self.cliente.exceptions.NoSuchKey:
+            return None
+        return respuesta["Body"].read()
 
 
 @lru_cache

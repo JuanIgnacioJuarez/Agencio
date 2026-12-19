@@ -67,6 +67,7 @@ class PresupuestoSalida(BaseModel):
     model_config = {"from_attributes": True}
 
     id: uuid.UUID
+    numero: int  # correlativo por agencia
     vehiculo_id: uuid.UUID
     cliente_id: uuid.UUID
     usuario_id: uuid.UUID

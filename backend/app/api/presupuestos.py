@@ -10,29 +10,48 @@ Reglas (docs, sección 9):
 - Con montos en pesos y en dólares hace falta la cotización del dólar.
 """
 
+import logging
+import re
 import secrets
 import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
+from app.almacenamiento import Almacen
 from app.api.clientes import obtener_cliente
 from app.api.deps import DB, UsuarioActual
+from app.api.fotos import AlmacenDep
 from app.api.senas import sena_vigente
 from app.api.vehiculos import obtener_vehiculo
+from app.core.config import get_settings
 from app.core.dinero import FaltaCotizacion, convertir, cubre
 from app.core.fechas import hoy
-from app.models import PagoPresupuesto, Presupuesto, Sena, Usuario, Vehiculo
-from app.models.enums import EstadoPresupuesto, EstadoVehiculo, Rol, TipoPago
+from app.core.formato import etiqueta
+from app.models import (
+    Agencia,
+    Cliente,
+    FotoVehiculo,
+    PagoPresupuesto,
+    Presupuesto,
+    Sena,
+    Sucursal,
+    Usuario,
+    Vehiculo,
+)
+from app.models.enums import EstadoPresupuesto, EstadoVehiculo, Rol, TipoPago, TipoVehiculo
+from app.pdf_presupuesto import DatosPdf, LineaPago, generar
 from app.schemas.presupuesto import (
     PagoSalida,
     PresupuestoCrear,
     PresupuestoSalida,
     SenaDescontada,
 )
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/presupuestos", tags=["presupuestos"])
 
@@ -116,6 +135,105 @@ def listar(
 @router.get("/{presupuesto_id}", response_model=PresupuestoSalida)
 def ver(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual):
     return salida(db, obtener_presupuesto(db, usuario, presupuesto_id))
+
+
+# --- PDF -------------------------------------------------------------------------------
+
+
+def _leer(almacen: Almacen, ruta: str | None) -> bytes | None:
+    # Sin foto o sin logo el PDF igual sale: no vale la pena fallar la descarga por eso.
+    if ruta is None:
+        return None
+    try:
+        return almacen.leer(ruta)
+    except Exception:
+        log.exception("No se pudo leer %s para el PDF", ruta)
+        return None
+
+
+def _miles(numero: int) -> str:
+    return f"{numero:,}".replace(",", ".")
+
+
+def _ficha(vehiculo: Vehiculo) -> list[tuple[str, str]]:
+    ficha = [("Año", str(vehiculo.anio)), ("Kilometraje", f"{_miles(vehiculo.kilometraje)} km")]
+    if vehiculo.tipo_vehiculo == TipoVehiculo.MOTO and vehiculo.cilindrada:
+        ficha.append(("Cilindrada", f"{vehiculo.cilindrada} cc"))
+    ficha += [
+        ("Combustible", etiqueta(vehiculo.combustible)),
+        ("Transmisión", etiqueta(vehiculo.transmision)),
+        ("Carrocería", etiqueta(vehiculo.carroceria)),
+        ("Color", vehiculo.color_detalle or etiqueta(vehiculo.color)),
+    ]
+    # Mayúscula inicial sin tocar el resto: "sedán" → "Sedán", y "SUV" o "GNC" quedan igual.
+    return [(dato, valor[:1].upper() + valor[1:]) for dato, valor in ficha]
+
+
+def datos_pdf(db: Session, presupuesto: Presupuesto, almacen: Almacen) -> DatosPdf:
+    """Junta lo que va en el PDF. Con RLS: solo datos de la agencia de la sesión."""
+    resumen = salida(db, presupuesto)
+    agencia = db.get(Agencia, presupuesto.agencia_id)
+    sucursal = db.get(Sucursal, presupuesto.sucursal_id)
+    cliente = db.get(Cliente, presupuesto.cliente_id)
+    vehiculo = db.get(Vehiculo, presupuesto.vehiculo_id)
+    portada = db.scalar(
+        select(FotoVehiculo.ruta)
+        .where(FotoVehiculo.vehiculo_id == vehiculo.id)
+        .order_by(FotoVehiculo.es_portada.desc(), FotoVehiculo.orden)
+        .limit(1)
+    )
+    sitio = get_settings().url_sitio.rstrip("/")
+    telefono = sucursal.telefono or agencia.telefono
+    whatsapp = sucursal.whatsapp or agencia.whatsapp
+    telefonos = " · ".join(
+        t for t in (telefono and f"Tel. {telefono}", whatsapp and f"WhatsApp {whatsapp}") if t
+    )
+    contacto = [
+        re.sub(r"^https?://", "", f"{sitio}/{agencia.slug}"),
+        f"Sucursal {sucursal.nombre} · {sucursal.direccion}",
+        telefonos,
+        agencia.email,
+    ]
+    return DatosPdf(
+        agencia=agencia.nombre,
+        numero=presupuesto.numero,
+        estado=resumen.estado,
+        fecha_emision=presupuesto.fecha_emision,
+        fecha_vencimiento=presupuesto.fecha_vencimiento,
+        cliente=f"{cliente.nombre} {cliente.apellido}",
+        vendedor=db.get(Usuario, presupuesto.usuario_id).nombre,
+        vehiculo=f"{vehiculo.marca} {vehiculo.modelo}",
+        version=vehiculo.version,
+        ficha=_ficha(vehiculo),
+        precio=presupuesto.precio,
+        moneda=presupuesto.moneda,
+        saldo=resumen.saldo,
+        pagos=[LineaPago(p.tipo, p.monto, p.moneda, p.detalle) for p in resumen.pagos],
+        cotizacion_usd=presupuesto.cotizacion_usd,
+        observaciones=presupuesto.observaciones,
+        link=f"{sitio}/p/{presupuesto.token_publico}",
+        contacto=[linea for linea in contacto if linea],
+        logo=_leer(almacen, agencia.logo_ruta),
+        foto=_leer(almacen, portada),
+    )
+
+
+@router.get(
+    "/{presupuesto_id}/pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def descargar_pdf(presupuesto_id: uuid.UUID, db: DB, usuario: UsuarioActual, almacen: AlmacenDep):
+    """El PDF para mandarle al cliente. Se arma en cada descarga: no se guarda."""
+    presupuesto = obtener_presupuesto(db, usuario, presupuesto_id)
+    datos = datos_pdf(db, presupuesto, almacen)
+    slug = db.get(Agencia, presupuesto.agencia_id).slug
+    nombre = f"presupuesto-{presupuesto.numero:04d}-{slug}.pdf"
+    return Response(
+        generar(datos),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 
 def _sena_del_cliente(db: Session, vehiculo: Vehiculo, cliente_id: uuid.UUID) -> Sena | None:

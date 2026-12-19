@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api import (
+    agencia,
     asistente,
     auth,
     clientes,
@@ -30,6 +31,7 @@ app = FastAPI(title="Agencio API", version="0.1.0")
 
 app.include_router(auth.router)
 app.include_router(equipo.router)
+app.include_router(agencia.router)
 app.include_router(vehiculos.router)
 app.include_router(fotos.router)
 app.include_router(ia.router)

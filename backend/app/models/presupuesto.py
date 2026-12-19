@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import (
     CheckConstraint,
     Computed,
+    FetchedValue,
     ForeignKey,
     ForeignKeyConstraint,
     Numeric,
@@ -60,11 +61,17 @@ class Presupuesto(IdMixin, TimestampMixin, Base):
         CheckConstraint("precio >= 0", name="precio_positivo"),
         CheckConstraint("cotizacion_usd IS NULL OR cotizacion_usd > 0", name="cotizacion_positiva"),
         CheckConstraint("validez_dias BETWEEN 1 AND 90", name="validez_razonable"),
+        UniqueConstraint("agencia_id", "numero", name="uq_presupuesto_numero"),
+        CheckConstraint("numero > 0", name="numero_positivo"),
     )
+    # Trae el número que asigna el trigger en el mismo INSERT (RETURNING).
+    __mapper_args__ = {"eager_defaults": True}
 
     agencia_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("agencia.id", ondelete="CASCADE"), index=True
     )
+    # Correlativo por agencia. Lo asigna un trigger de la base (migración 5d1e7a2c9f30).
+    numero: Mapped[int] = mapped_column(server_default=FetchedValue())
     sucursal_id: Mapped[uuid.UUID]
     vehiculo_id: Mapped[uuid.UUID] = mapped_column(index=True)
     cliente_id: Mapped[uuid.UUID] = mapped_column(index=True)

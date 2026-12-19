@@ -28,6 +28,9 @@ class AlmacenMemoria:
     def url(self, ruta: str) -> str:
         return f"https://fotos.test/{ruta}"
 
+    def leer(self, ruta: str) -> bytes | None:
+        return self.archivos[ruta][0] if ruta in self.archivos else None
+
 
 @pytest.fixture(autouse=True)
 def almacen():

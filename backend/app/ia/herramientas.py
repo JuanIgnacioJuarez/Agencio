@@ -364,6 +364,7 @@ def crear_presupuesto(datos: CrearPresupuesto, db: Session, usuario: Usuario) ->
     p = presupuestos.crear(PresupuestoCrear(**datos.model_dump()), db, usuario)
     resumen = {
         "id": str(p.id),
+        "numero": p.numero,  # el usuario lo nombra así: "el presupuesto 42"
         "precio": _numero(p.precio),
         "moneda": p.moneda.value,
         "fecha_emision": p.fecha_emision.isoformat(),

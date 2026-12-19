@@ -264,6 +264,19 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Primera corrida** (13/12/2026, categorías métricas, ventas y permisos): 12/13, USD 0,08. La única falla fue la de `ventas-por-vendedor` de arriba. Con el caso corregido, pasó (USD 0,015).
 - **Pendiente de medir** (lo corre Nacho): el prefijo fijo con `count_tokens` (creció con la herramienta nueva).
 
+## PDF del presupuesto (bloque de producto, paso 7)
+
+- **Diseño:** lo eligió Nacho sobre una referencia de presupuesto de alquiler, adaptada a una venta. Banda negra arriba con el nombre de la agencia y, a la izquierda, su logo (sin logo, una bandera a cuadros que se funde con la banda). Después, el título con el número; cliente, "Te atiende", fecha y "Válido hasta"; el vehículo con su foto de portada y su ficha (año, kilometraje, cilindrada si es moto, combustible, transmisión, carrocería y color); la forma de pago con el importe de cada línea; precio y saldo a pagar; cotización del dólar si la hay; observaciones. Al pie: un QR al presupuesto online y el contacto.
+- **Contacto:** el vendedor que lo armó ("Te atiende") y la sucursal del vehículo: dirección, teléfono y WhatsApp (si la sucursal no los tiene, los de la agencia), el email de la agencia y el link de su catálogo.
+- **Sin patente, costo ni datos del cliente salvo el nombre:** es un documento para el cliente.
+- **Estado:** si el presupuesto venció, se rechazó o se aceptó, lleva un sello al lado del título. Se puede descargar igual: sirve de registro.
+- **No se guarda: se arma en cada descarga** (decidido por Nacho; se aparta de la sección 11 del documento, que ponía los PDF en R2). El bucket de R2 es público: un PDF ahí quedaría accesible para siempre con el nombre del cliente, aunque el presupuesto venza, y desactualizado si cambian el logo o los datos de la agencia. Armarlo tarda menos de medio segundo.
+- **Una sola descarga, con sesión** (`GET /presupuestos/{id}/pdf`, con los mismos permisos que ver el presupuesto). El vendedor lo baja y lo manda junto con el link. Al principio se pensó también una descarga por el link público; queda para el paso 10 si la página online la necesita, porque obliga a ampliar lo que ve el rol `agencio_link` (número, teléfono de la sucursal, email de la agencia).
+- **Librerías:** fpdf2 (Python puro, sin dependencias del sistema: anda igual en la Mac y en Render) y segno para el QR. Fuentes base del PDF (Helvetica), sin archivos de fuentes: cubren el español. Lo que no está en Latin-1 se aproxima (comillas tipográficas, rayas) o se omite (emojis).
+- **Número correlativo por agencia** (`numero`: 1, 2, 3...; el PDF muestra 0001). Lo asigna un trigger de la base, así ningún camino de alta (API, asistente, tests) lo puede saltear. Para que dos altas a la vez no lean el mismo máximo, el trigger toma un candado por agencia (`pg_advisory_xact_lock`) hasta el fin de la transacción; la restricción única `(agencia_id, numero)` es la red de seguridad. Los existentes se numeraron por fecha de alta. La herramienta `crear_presupuesto` del asistente devuelve el número.
+- **Datos de la agencia y logo** (`/agencia`): no existían y el PDF los necesita. Todos los ven; solo el dueño los cambia. El slug no se cambia porque rompería los links compartidos. El logo se valida como las fotos y se guarda en PNG con transparencia, de hasta 600 px; cada logo nuevo es un archivo nuevo y el anterior se borra.
+- **Links:** `URL_SITIO` (el frontend) arma el del catálogo (`<sitio>/<slug>`) y el del QR (`<sitio>/p/<token>`). La ruta `/p/<token>` la tiene que implementar el frontend en el paso 10.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

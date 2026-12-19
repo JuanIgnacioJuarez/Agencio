@@ -49,6 +49,8 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET /auth/yo` · `POST /auth/cambiar-password` | logueado | Datos propios · cambio de contraseña |
 | `GET /sucursales` | todos | Sucursales de la agencia |
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
+| `GET /agencia` · `PATCH /agencia` | todos · dueño | Datos de la agencia (nombre, email, teléfono, WhatsApp); el slug no se cambia |
+| `PUT/DELETE /agencia/logo` | dueño | Logo de la agencia (PNG con transparencia, hasta 600 px): va en el panel público y en el PDF |
 | `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
 | `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene señas, presupuestos ni ventas |
@@ -63,6 +65,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET/POST/PATCH /clientes` | todos | Clientes; el vendedor solo ve y edita los suyos. Búsqueda por nombre, DNI o teléfono |
 | `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes. Con seña descontada, forma de pago opcional y cotización del dólar |
 | `POST /presupuestos/{id}/aceptar` · `POST /presupuestos/{id}/rechazar` | todos | Respuesta del cliente (solo presupuestos vigentes) |
+| `GET /presupuestos/{id}/pdf` | todos | PDF para mandarle al cliente, con número correlativo, foto, forma de pago y QR al link online. Se arma en cada descarga |
 | `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas |
 | `POST /senas/{id}/devolver` · `POST /senas/{id}/perder` | todos | Cierra la seña y el vehículo vuelve a disponible |
 | `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia |

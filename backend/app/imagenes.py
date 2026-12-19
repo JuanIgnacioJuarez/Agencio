@@ -39,7 +39,13 @@ class Imagen:
     alto: int
 
 
-def preparar(datos: bytes) -> Imagen:
+LADO_LOGO = 600  # en el PDF ocupa unos 3 cm, y en el panel menos
+TIPO_LOGO = "image/png"
+
+
+def preparar(datos: bytes, *, logo: bool = False) -> Imagen:
+    """Valida y recodifica. Una foto va en WebP; un logo, en PNG con transparencia (se
+    apoya sobre fondos de distintos colores y el PDF no lee WebP con canal alfa)."""
     if len(datos) > MAX_BYTES:
         raise ImagenInvalida(f"La foto pesa más de {MAX_BYTES // (1024 * 1024)} MB")
     try:
@@ -53,11 +59,15 @@ def preparar(datos: bytes) -> Imagen:
             if original.width * original.height > MAX_PIXELES:
                 raise ImagenInvalida("La foto tiene demasiada resolución")
             imagen = ImageOps.exif_transpose(original)  # aplica la rotación de la cámara
-            imagen = imagen.convert("RGB")
-            imagen.thumbnail((LADO_MAXIMO, LADO_MAXIMO), Image.Resampling.LANCZOS)
+            imagen = imagen.convert("RGBA" if logo else "RGB")
+            lado = LADO_LOGO if logo else LADO_MAXIMO
+            imagen.thumbnail((lado, lado), Image.Resampling.LANCZOS)
             salida = io.BytesIO()
             # Sin exif=...: el archivo nuevo no lleva ningún metadato del original.
-            imagen.save(salida, "WEBP", quality=CALIDAD_WEBP, method=4)
+            if logo:
+                imagen.save(salida, "PNG", optimize=True)
+            else:
+                imagen.save(salida, "WEBP", quality=CALIDAD_WEBP, method=4)
     except (
         UnidentifiedImageError,
         Image.DecompressionBombError,

@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     r2_bucket: str | None = None
     r2_url_publica: str | None = None  # p. ej. https://fotos.agencio.com.ar
 
+    # Dirección del sitio (frontend), para los links que van en los PDF: el catálogo
+    # (<url_sitio>/<slug>) y el presupuesto online (<url_sitio>/p/<token>).
+    url_sitio: str = "http://localhost:5173"
+
     @model_validator(mode="after")
     def _secreto_propio_fuera_de_local(self) -> "Settings":
         if self.entorno != "local" and self.jwt_secret == JWT_SECRET_LOCAL:
