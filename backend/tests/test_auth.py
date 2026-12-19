@@ -136,7 +136,10 @@ def test_vendedor_nuevo_tiene_que_cambiar_la_password_antes_de_operar(cliente, c
     assert respuesta.json()["debe_cambiar_password"] is True
     headers = {"Authorization": f"Bearer {respuesta.json()['access_token']}"}
 
-    assert cliente.get("/vehiculos", headers=headers).status_code == 403
+    bloqueado = cliente.get("/vehiculos", headers=headers)
+    assert bloqueado.status_code == 403
+    # El frontend lo distingue de un 403 de permisos por el motivo.
+    assert bloqueado.headers["x-motivo"] == "cambiar_password"
     assert cliente.get("/auth/yo", headers=headers).status_code == 200
 
     cambio = cliente.post(
@@ -188,3 +191,31 @@ def test_la_funcion_de_login_solo_devuelve_el_email_pedido(sesion, cliente):
     assert len(filas) == 1
     # Y fuera de esa función, el rol de la app sigue sin ver usuarios.
     assert sesion.scalar(text("SELECT count(*) FROM usuario")) == 0
+
+
+def test_un_403_de_permisos_no_lleva_motivo(cliente, vendedor_a):
+    respuesta = cliente.get("/usuarios", headers=vendedor_a)
+    assert respuesta.status_code == 403
+    assert "x-motivo" not in respuesta.headers
+
+
+def test_cors_deja_pasar_solo_al_sitio(cliente):
+    def preflight(origen: str):
+        return cliente.options(
+            "/vehiculos",
+            headers={
+                "Origin": origen,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+
+    permitido = preflight("http://localhost:5173")
+    assert permitido.status_code == 200
+    assert permitido.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "access-control-allow-credentials" not in permitido.headers
+    otro = preflight("https://sitio-ajeno.com")
+    assert "access-control-allow-origin" not in otro.headers
+    # Una respuesta común también expone el motivo de un 403.
+    respuesta = cliente.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert "X-Motivo" in respuesta.headers["access-control-expose-headers"]

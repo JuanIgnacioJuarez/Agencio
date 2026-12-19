@@ -7,7 +7,7 @@ Contexto completo en [`docs/`](docs/): documento de proyecto, modelo de entidade
 
 ```
 backend/   API REST: Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17
-frontend/  React + TypeScript con Vite
+frontend/  React + TypeScript con Vite, Tailwind, React Router y TanStack Query
 docs/      Documento de proyecto y decisiones
 ```
 
@@ -163,8 +163,22 @@ Un campo que el caso no menciona tiene que venir vacío: así se mide también q
 
 ## Frontend
 
+Necesita el backend andando en `http://localhost:8000` (o la dirección de `VITE_API_URL` en `frontend/.env.local`; ver `frontend/.env.example`).
+
 ```bash
 cd frontend
 npm install
 npm run dev                         # http://localhost:5173
+npm test                            # tests (Vitest + Testing Library, con la API simulada)
+npm run lint                        # oxlint
+npm run build                       # chequeo de tipos y build de producción en dist/
 ```
+
+Estructura de `frontend/src/`:
+
+- `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar) y los tipos de lo que devuelve.
+- `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
+- `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
+- `paginas/`: una pantalla por archivo. `ui/`: piezas reutilizables (botón, campo, aviso, la banda con la bandera a cuadros).
+
+Rutas: el panel interno vive bajo `/panel`; `/ingresar` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).

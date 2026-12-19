@@ -56,6 +56,13 @@ class Settings(BaseSettings):
     # Dirección del sitio (frontend), para los links que van en los PDF: el catálogo
     # (<url_sitio>/<slug>) y el presupuesto online (<url_sitio>/p/<token>).
     url_sitio: str = "http://localhost:5173"
+    # Orígenes que pueden llamar a la API desde el navegador (CORS). Sin configurar, el
+    # del sitio. En local se puede sumar otro, p. ej. ORIGENES_EXTRA='["http://127.0.0.1:5173"]'.
+    origenes_extra: list[str] = []
+
+    @property
+    def origenes_permitidos(self) -> list[str]:
+        return [self.url_sitio.rstrip("/"), *self.origenes_extra]
 
     @model_validator(mode="after")
     def _secreto_propio_fuera_de_local(self) -> "Settings":

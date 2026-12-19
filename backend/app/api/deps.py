@@ -19,6 +19,10 @@ DB = Annotated[Session, Depends(get_db)]
 
 _bearer = HTTPBearer(auto_error=False)
 
+# El frontend distingue por este header el 403 de "cambiá la contraseña" (lleva a esa
+# pantalla) de un 403 de permisos (muestra el mensaje). El texto puede cambiar; el código no.
+MOTIVO_CAMBIAR_PASSWORD = {"X-Motivo": "cambiar_password"}
+
 _NO_AUTENTICADO = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
     detail="Sesión inválida o vencida",
@@ -57,6 +61,7 @@ def usuario_actual(usuario: Annotated[Usuario, Depends(_usuario_del_token)]) -> 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Tenés que cambiar la contraseña inicial antes de continuar",
+            headers=MOTIVO_CAMBIAR_PASSWORD,
         )
     return usuario
 
