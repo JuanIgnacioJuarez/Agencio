@@ -4,18 +4,22 @@ import { vi } from 'vitest'
 import { API_URL } from '../api/cliente'
 import { App } from '../app/App'
 import { rutas } from '../app/rutas'
+import { guardarToken } from '../sesion/token'
 
 type Respuesta = { status?: number; cuerpo?: unknown; headers?: Record<string, string> }
-type Manejador = Respuesta | ((pedido: Request) => Respuesta)
+/** El pedido, y si mandó archivos, el FormData tal cual (Request no acepta el de jsdom). */
+export type Pedido = Request & { formulario?: FormData }
+type Manejador = Respuesta | ((pedido: Pedido) => Respuesta)
 
 /**
  * API falsa: "GET /auth/yo" → respuesta. Lo que no está en el mapa falla el test, así
  * nunca se llama de verdad a un servidor.
  */
 export function apiFalsa(mapa: Record<string, Manejador>) {
-  const pedidos: Request[] = []
+  const pedidos: Pedido[] = []
   const espia = vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    const pedido = new Request(entrada, init)
+    const formulario = init?.body instanceof FormData ? init.body : undefined
+    const pedido: Pedido = Object.assign(new Request(entrada, formulario ? { ...init, body: undefined } : init), { formulario })
     pedidos.push(pedido)
     const ruta = pedido.url.replace(API_URL, '').split('?')[0]
     const manejador = mapa[`${pedido.method} ${ruta}`]
@@ -56,4 +60,23 @@ export const AGENCIA = {
   telefono: null,
   whatsapp: null,
   logo_url: null,
+}
+
+export const VENDEDOR = {
+  ...DUENO,
+  id: 'u2',
+  nombre: 'Lucía',
+  email: 'lucia@autos-maipu.com',
+  rol: 'vendedor',
+}
+
+export const SUCURSALES = [
+  { id: 's1', nombre: 'Casa central', direccion: 'San Martín 1234', telefono: null, whatsapp: '2615550000' },
+  { id: 's2', nombre: 'Godoy Cruz', direccion: 'Perú 50', telefono: '2614440000', whatsapp: null },
+]
+
+/** Un usuario con sesión en el panel: GET /auth/yo y /agencia ya respondidos. */
+export function conSesion(usuario: object = DUENO) {
+  guardarToken('tok')
+  return { 'GET /auth/yo': { cuerpo: usuario }, 'GET /agencia': { cuerpo: AGENCIA } }
 }

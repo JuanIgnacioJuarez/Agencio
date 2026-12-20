@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { RouterProvider, type createBrowserRouter } from 'react-router'
+import { ProveedorDeAvisos } from '../ui/ProveedorDeAvisos'
 import { crearQueryClient } from './queryClient'
 
 type Router = ReturnType<typeof createBrowserRouter>
@@ -10,7 +11,9 @@ export function App({ router }: { router: Router }) {
   const [queryClient] = useState(crearQueryClient)
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ProveedorDeAvisos>
+        <RouterProvider router={router} />
+      </ProveedorDeAvisos>
     </QueryClientProvider>
   )
 }

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, ErrorApi } from '../api/cliente'
 import type { TokenSesion } from '../api/tipos'
 import { destinoSeguro } from '../sesion/destino'
@@ -62,6 +62,12 @@ export function Ingresar() {
         <Boton type="submit" className="w-full" cargando={ingresar.isPending}>
           Ingresar
         </Boton>
+        <p className="text-center text-sm text-apagado">
+          ¿Tu agencia todavía no usa Agencio?{' '}
+          <Link to="/registro" className="font-bold text-tinta underline underline-offset-4">
+            Registrala
+          </Link>
+        </p>
       </form>
     </PantallaSimple>
   )

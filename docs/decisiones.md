@@ -290,6 +290,19 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Login y cambio de contraseña adelantados del paso 9:** sin ellos no se puede probar la base (la puerta del panel, el 401 y el 403). El registro de una agencia queda para el paso 9.
 - **Tipos de la API escritos a mano** (`api/tipos.ts`), solo lo que usa el frontend. Generarlos del OpenAPI de FastAPI es la opción si crecen mucho.
 
+## Pantallas del panel, parte 9.1: registro, agencia y equipo
+
+El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus cuatro decisiones).
+
+- **Tipos generados del OpenAPI:** reemplazan a los escritos a mano del paso 8. `scripts/exportar_openapi.py` escribe `frontend/openapi.json` y `npm run tipos` genera `src/api/esquema.d.ts`; `api/tipos.ts` les pone nombres en castellano. Los dos archivos se commitean, así el build no depende del backend. `tests/test_openapi.py` falla si la API cambió y el archivo quedó viejo.
+- **`openapi-typescript` se corre con `npx` y versiones fijas** (7.13.0 con TypeScript 5.9), sin instalarlo en el proyecto: pide TypeScript 5 y el frontend usa el 7. Se baja una vez y queda en la caché de npm.
+- **Formularios con `react-hook-form`:** los errores 422 de la API van al campo que corresponde (`erroresEnCampos`); los que no son de ningún campo, al aviso de arriba. Un campo opcional vacío se manda como `null`, para que la API lo borre en vez de guardar `""`.
+- **Navegación:** en el celular la barra de abajo es Stock · Clientes · Presupuestos · Asistente · Más; "Más" agrupa el resto en Operación, Agencia y Tu cuenta. El inicio se abre tocando la banda de arriba. En escritorio, todo en la columna de la izquierda. Al vendedor no le aparecen las secciones del dueño, y si entra por la URL ve "Solo para el dueño" sin que se pida nada a la API (el backend igual le contesta 403).
+- **Confirmaciones en el lugar, sin ventanas emergentes:** el primer toque pregunta ("¿Seguro?") y el segundo hace. En el celular una ventana tapa lo que se está por cambiar. El aviso de "Guardado" aparece un momento abajo.
+- **Registro:** la dirección del catálogo (slug) se arma sola con el nombre, sin tildes, hasta que la persona la toca. Se avisa que no se puede cambiar después.
+- **Vendedores nuevos:** la contraseña inicial la propone el panel (10 caracteres, sin letras que se confunden al dictarlas: l, 1, O, 0) y se muestra una sola vez al crearlo, para pasársela. El vendedor la cambia en su primer ingreso (paso 8). Desactivar pide confirmación y aclara que sus clientes y ventas quedan.
+- **Sucursales:** se crean y se editan; no se borran (el backend no lo permite, porque tienen vehículos y vendedores).
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

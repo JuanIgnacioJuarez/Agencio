@@ -1,29 +1,21 @@
-/** Lo que devuelve la API. A mano y solo lo que usa el frontend: ver decisiones, paso 8. */
+/**
+ * Los tipos de lo que manda y devuelve la API, con nombres en castellano para usar en el
+ * frontend. Salen de esquema.d.ts, que se genera del OpenAPI del backend: no se editan a
+ * mano. Si la API cambia: `uv run python -m scripts.exportar_openapi` en backend/ y
+ * `npm run tipos` acá.
+ */
+import type { components } from './esquema'
 
-export type Rol = 'dueno' | 'vendedor'
+type Esquemas = components['schemas']
 
-export type TokenSesion = {
-  access_token: string
-  token_type: 'bearer'
-  debe_cambiar_password: boolean
-}
-
-export type Usuario = {
-  id: string
-  agencia_id: string
-  sucursal_id: string | null
-  nombre: string
-  email: string
-  rol: Rol
-  activo: boolean
-  debe_cambiar_password: boolean
-}
-
-export type Agencia = {
-  nombre: string
-  slug: string
-  email: string
-  telefono: string | null
-  whatsapp: string | null
-  logo_url: string | null
-}
+export type Rol = Esquemas['Rol']
+export type TokenSesion = Esquemas['TokenSesion']
+export type Usuario = Esquemas['UsuarioSalida']
+export type Agencia = Esquemas['AgenciaSalida']
+export type AgenciaEditar = Esquemas['AgenciaEditar']
+export type AltaAgencia = Esquemas['AltaAgencia']
+export type Sucursal = Esquemas['SucursalSalida']
+export type SucursalCrear = Esquemas['SucursalCrear']
+export type SucursalEditar = Esquemas['SucursalEditar']
+export type VendedorCrear = Esquemas['VendedorCrear']
+export type VendedorEditar = Esquemas['VendedorEditar']

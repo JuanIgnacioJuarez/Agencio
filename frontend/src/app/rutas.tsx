@@ -1,16 +1,22 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { DatosAgencia } from '../paginas/agencia/DatosAgencia'
+import { Equipo } from '../paginas/agencia/Equipo'
+import { Sucursales } from '../paginas/agencia/Sucursales'
 import { CambiarPassword } from '../paginas/CambiarPassword'
 import { NoEncontrada, PantallaDeError } from '../paginas/Errores'
 import { Ingresar } from '../paginas/Ingresar'
 import { Inicio } from '../paginas/Inicio'
+import { Mas } from '../paginas/Mas'
 import { Proximamente } from '../paginas/Proximamente'
+import { Registro } from '../paginas/Registro'
 import { LayoutPanel } from './LayoutPanel'
 import { RequiereSesion } from './RequiereSesion'
+import { SoloDueno } from './SoloDueno'
 
 /**
  * Las URL públicas son las del documento: agencio.com.ar/<slug> (catálogo),
  * /<slug>/<id> (vehículo) y /p/<token> (presupuesto). Por eso el panel interno vive
- * bajo /panel y las rutas fijas (/ingresar, /panel...) son palabras que el backend no
+ * bajo /panel y las rutas fijas (/ingresar, /registro...) son palabras que el backend no
  * deja usar como slug.
  */
 export const rutas: RouteObject[] = [
@@ -19,6 +25,7 @@ export const rutas: RouteObject[] = [
     children: [
       { path: '/', element: <Navigate to="/panel" replace /> },
       { path: '/ingresar', element: <Ingresar /> },
+      { path: '/registro', element: <Registro /> },
       { path: '/cambiar-password', element: <CambiarPassword /> },
       {
         path: '/panel',
@@ -28,10 +35,25 @@ export const rutas: RouteObject[] = [
             element: <LayoutPanel />,
             children: [
               { index: true, element: <Inicio /> },
+              { path: 'mas', element: <Mas /> },
               { path: 'stock', element: <Proximamente titulo="Stock" /> },
               { path: 'clientes', element: <Proximamente titulo="Clientes" /> },
               { path: 'presupuestos', element: <Proximamente titulo="Presupuestos" /> },
-              { path: 'ventas', element: <Proximamente titulo="Ventas" /> },
+              { path: 'asistente', element: <Proximamente titulo="Asistente" /> },
+              { path: 'ventas', element: <Proximamente titulo="Ventas y señas" /> },
+              { path: 'textos', element: <Proximamente titulo="Textos" /> },
+              { path: 'notificaciones', element: <Proximamente titulo="Notificaciones" /> },
+              {
+                element: <SoloDueno />,
+                children: [
+                  { path: 'agencia', element: <DatosAgencia /> },
+                  { path: 'sucursales', element: <Sucursales /> },
+                  { path: 'equipo', element: <Equipo /> },
+                  { path: 'consignaciones', element: <Proximamente titulo="Consignaciones" /> },
+                  { path: 'metricas', element: <Proximamente titulo="Métricas" /> },
+                  { path: 'uso-ia', element: <Proximamente titulo="Uso de IA" /> },
+                ],
+              },
               { path: '*', element: <NoEncontrada /> },
             ],
           },

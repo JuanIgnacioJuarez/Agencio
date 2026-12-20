@@ -1,55 +1,96 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAgencia, useCerrarSesion, useUsuario } from '../sesion/sesion'
 import { Encabezado } from '../ui/Encabezado'
-import { SECCIONES } from './secciones'
+import { GRUPOS, RUTA_MAS, SECCIONES, seccionesPara } from './secciones'
 
-function clase({ isActive }: { isActive: boolean }) {
-  return isActive ? 'text-tinta' : 'text-apagado hover:text-tinta'
+const ENLACE = 'flex items-center font-bold uppercase'
+
+function color(activa: boolean) {
+  return activa ? 'text-tinta' : 'text-apagado hover:text-tinta'
 }
 
 /**
  * Pensado primero para el celular (los vendedores cargan autos en la playa): las
- * secciones van abajo, al alcance del pulgar. En pantallas grandes pasan a la izquierda.
+ * secciones principales van abajo, al alcance del pulgar, y el resto en "Más". En
+ * pantallas grandes van todas a la izquierda.
  */
 export function LayoutPanel() {
   const agencia = useAgencia()
   const usuario = useUsuario()
   const salir = useCerrarSesion()
+  const { pathname } = useLocation()
+  const rol = usuario.data?.rol
+  const secciones = seccionesPara(rol)
+  const principales = SECCIONES.filter((s) => s.grupo === 'principal')
+  // "Más" queda marcado mientras se está en una de las secciones que agrupa.
+  const enMas =
+    pathname === RUTA_MAS || secciones.some((s) => s.grupo !== 'principal' && pathname.startsWith(s.ruta))
 
   return (
     <div className="min-h-dvh pb-20 md:pb-0">
       <header className="sticky top-0 z-10 border-b-4 border-tinta">
-        <Encabezado nombre={agencia.data?.nombre ?? 'Agencio'} logoUrl={agencia.data?.logo_url} />
+        <Link to="/panel" aria-label="Inicio">
+          <Encabezado nombre={agencia.data?.nombre ?? 'Agencio'} logoUrl={agencia.data?.logo_url} />
+        </Link>
       </header>
 
       <div className="md:flex">
-        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-tinta bg-white pb-[env(safe-area-inset-bottom)] md:sticky md:top-20 md:w-56 md:self-start md:border-0 md:bg-transparent md:p-6">
-          <ul className="grid grid-cols-5 md:block md:space-y-1">
-            {SECCIONES.map((s) => (
+        {/* Celular: barra de abajo. */}
+        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-tinta bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+          <ul className="grid grid-cols-5">
+            {principales.map((s) => (
               <li key={s.ruta}>
-                <NavLink
-                  to={s.ruta}
-                  end={s.fin}
-                  className={(estado) =>
-                    // En el celular, cinco secciones en 375 px: sin el espaciado de los títulos.
-                    `flex min-h-14 items-center justify-center text-[0.62rem] font-bold uppercase md:titulo md:min-h-10 md:justify-start md:text-xs ${clase(estado)}`
-                  }
-                >
+                <NavLink to={s.ruta} className={({ isActive }) => `${ENLACE} min-h-14 justify-center text-[0.62rem] ${color(isActive)}`}>
                   {s.nombre}
                 </NavLink>
               </li>
             ))}
+            <li>
+              <Link to={RUTA_MAS} aria-current={enMas ? 'page' : undefined} className={`${ENLACE} min-h-14 justify-center text-[0.62rem] ${color(enMas)}`}>
+                Más
+              </Link>
+            </li>
           </ul>
-          <div className="mt-8 hidden border-t border-linea pt-4 text-sm md:block">
+        </nav>
+
+        {/* Escritorio: columna de la izquierda con todo. */}
+        <nav aria-label="Secciones del panel" className="sticky top-20 hidden w-60 shrink-0 self-start p-6 md:block">
+          <NavLink to="/panel" end className={({ isActive }) => `${ENLACE} titulo min-h-9 text-xs ${color(isActive)}`}>
+            Inicio
+          </NavLink>
+          {(['principal', 'operacion', 'agencia'] as const).map((grupo) => {
+            const delGrupo = secciones.filter((s) => s.grupo === grupo)
+            if (delGrupo.length === 0) return null
+            return (
+              <div key={grupo} className={grupo === 'principal' ? '' : 'mt-5'}>
+                {grupo !== 'principal' && <p className="mb-1 text-[0.65rem] uppercase tracking-widest text-apagado">{GRUPOS[grupo]}</p>}
+                <ul>
+                  {delGrupo.map((s) => (
+                    <li key={s.ruta}>
+                      <NavLink to={s.ruta} className={({ isActive }) => `${ENLACE} titulo min-h-9 text-xs ${color(isActive)}`}>
+                        {s.nombre}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+          <div className="mt-8 border-t border-linea pt-4 text-sm">
             <p className="font-bold">{usuario.data?.nombre}</p>
-            <p className="text-apagado">{usuario.data?.rol === 'dueno' ? 'Dueño' : 'Vendedor'}</p>
-            <button type="button" onClick={salir} className="titulo mt-3 text-xs text-apagado hover:text-tinta">
-              Salir
-            </button>
+            <p className="text-apagado">{rol === 'dueno' ? 'Dueño' : 'Vendedor'}</p>
+            <div className="mt-3 flex gap-4">
+              <Link to="/cambiar-password" className="titulo text-xs text-apagado hover:text-tinta">
+                Contraseña
+              </Link>
+              <button type="button" onClick={salir} className="titulo text-xs text-apagado hover:text-tinta">
+                Salir
+              </button>
+            </div>
           </div>
         </nav>
 
-        <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">
+        <main className="min-w-0 flex-1 px-4 py-6 md:max-w-4xl md:px-10 md:py-8">
           <Outlet />
         </main>
       </div>

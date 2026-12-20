@@ -174,11 +174,20 @@ npm run lint                        # oxlint
 npm run build                       # chequeo de tipos y build de producción en dist/
 ```
 
+**Tipos de la API:** salen del OpenAPI del backend; no se escriben a mano. Si cambiás la API:
+
+```bash
+cd backend && uv run python -m scripts.exportar_openapi   # escribe frontend/openapi.json
+cd frontend && npm run tipos                               # genera src/api/esquema.d.ts
+```
+
+`tests/test_openapi.py` (backend) falla si te olvidaste del primero.
+
 Estructura de `frontend/src/`:
 
-- `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar) y los tipos de lo que devuelve.
+- `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo. `ui/`: piezas reutilizables (botón, campo, aviso, la banda con la bandera a cuadros).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) y la ayuda para formularios (`formulario.ts`).
 
-Rutas: el panel interno vive bajo `/panel`; `/ingresar` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).
+Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).
