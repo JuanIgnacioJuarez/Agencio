@@ -8,7 +8,6 @@ import {
   TRASLADABLE,
   useArchivar,
   useBorrarDefinitivo,
-  useFotos,
   usePrecios,
   useTrasladar,
   useTraslados,
@@ -17,7 +16,6 @@ import {
 import { useUsuario } from '../../sesion/sesion'
 import { Aviso } from '../../ui/Aviso'
 import { useAvisar } from '../../ui/avisos'
-import { Bandera } from '../../ui/Bandera'
 import { Boton } from '../../ui/Boton'
 import { Selector } from '../../ui/Campo'
 import { Cargando } from '../../ui/Cargando'
@@ -25,6 +23,8 @@ import { Confirmar } from '../../ui/Confirmar'
 import { Estado } from '../../ui/Estado'
 import { etiqueta, fecha, km, plata } from '../../ui/formato'
 import { Titulo } from '../../ui/Titulo'
+import { Descripcion } from './Descripcion'
+import { Galeria } from './Galeria'
 
 export function Ficha() {
   const { id = '' } = useParams()
@@ -42,7 +42,7 @@ export function Ficha() {
       <Link to="/panel/stock" className="titulo mb-4 inline-block text-xs text-apagado hover:text-tinta">
         ← Stock
       </Link>
-      <Fotos id={v.id} />
+      <Galeria id={v.id} editable={EDITABLE.includes(v.estado)} />
       <Titulo detalle={v.version}>
         {v.marca} {v.modelo}
       </Titulo>
@@ -69,12 +69,7 @@ export function Ficha() {
         <Dato nombre="Cargado">{fecha(v.creado_en)}</Dato>
       </dl>
 
-      {v.descripcion && (
-        <section className="mb-8">
-          <h2 className="titulo mb-2 border-b border-tinta pb-1 text-xs">Descripción</h2>
-          <p className="whitespace-pre-line">{v.descripcion}</p>
-        </section>
-      )}
+      <Descripcion vehiculo={v} editable={EDITABLE.includes(v.estado)} />
 
       <Acciones vehiculo={v} sucursales={sucursales.data ?? []} esDueno={esDueno} />
       <Historial id={v.id} nombreSucursal={nombreSucursal} />
@@ -87,34 +82,6 @@ function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
     <div>
       <dt className="titulo text-[0.6rem] text-apagado">{nombre}</dt>
       <dd>{children}</dd>
-    </div>
-  )
-}
-
-function Fotos({ id }: { id: string }) {
-  const fotos = useFotos(id)
-  if (!fotos.data?.length) {
-    return (
-      <div className="mb-6 flex aspect-[16/9] max-h-64 w-full items-center justify-center bg-white">
-        <div className="text-center text-apagado">
-          <Bandera className="mx-auto mb-2 h-6 text-linea" />
-          <p className="text-sm">{fotos.isPending ? 'Cargando fotos…' : 'Sin fotos'}</p>
-        </div>
-      </div>
-    )
-  }
-  // Una tira que se desliza con el dedo; la portada primero.
-  return (
-    <div className="-mx-4 mb-6 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-      {fotos.data.map((f, i) => (
-        <img
-          key={f.id}
-          src={f.url}
-          alt={i === 0 ? 'Foto de portada' : `Foto ${i + 1}`}
-          loading={i === 0 ? 'eager' : 'lazy'}
-          className="aspect-[4/3] w-[85%] shrink-0 snap-center bg-white object-cover sm:w-96"
-        />
-      ))}
     </div>
   )
 }

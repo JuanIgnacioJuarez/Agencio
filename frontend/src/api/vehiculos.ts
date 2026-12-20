@@ -1,7 +1,7 @@
 /** Consultas y guardados del stock. */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './cliente'
-import type { CambioPrecio, EstadoVehiculo, Foto, TipoVehiculo, Traslado, Vehiculo, VehiculoCrear, VehiculoEditar } from './tipos'
+import type { CambioPrecio, CargaRapida, EstadoVehiculo, Foto, TipoVehiculo, Traslado, Vehiculo, VehiculoCrear, VehiculoEditar } from './tipos'
 
 const CLAVE = ['vehiculos'] as const
 export const POR_PAGINA = 30
@@ -107,6 +107,79 @@ export function useBorrarDefinitivo(id: string) {
       queryClient.removeQueries({ queryKey: [...CLAVE, id] })
       void queryClient.invalidateQueries({ queryKey: [...CLAVE, 'lista'] })
     },
+  })
+}
+
+// --- Fotos ---------------------------------------------------------------------------
+
+export const MAX_FOTOS = 20
+
+/**
+ * Las respuestas de portada y orden traen la lista entera: se pone directo en la caché.
+ * La lista del stock se recarga porque puede haber cambiado la portada.
+ */
+function useAlCambiarFotos(id: string) {
+  const queryClient = useQueryClient()
+  return (fotos?: Foto[]) => {
+    if (fotos) queryClient.setQueryData([...CLAVE, id, 'fotos'], fotos)
+    else void queryClient.invalidateQueries({ queryKey: [...CLAVE, id, 'fotos'] })
+    void queryClient.invalidateQueries({ queryKey: [...CLAVE, 'lista'] })
+  }
+}
+
+/** Sube una foto. Varias se suben de a una: si falla una, las demás siguen. */
+export function useSubirFoto(id: string) {
+  return useMutation({
+    mutationFn: (archivo: Blob) => {
+      const cuerpo = new FormData()
+      cuerpo.append('archivo', archivo, archivo instanceof File ? archivo.name : 'foto.jpg')
+      return api<Foto>(`/vehiculos/${id}/fotos`, { metodo: 'POST', cuerpo })
+    },
+  })
+}
+
+export function useRecargarFotos(id: string) {
+  const alCambiar = useAlCambiarFotos(id)
+  return () => alCambiar()
+}
+
+export function usePortada(id: string) {
+  const alCambiar = useAlCambiarFotos(id)
+  return useMutation({
+    mutationFn: (fotoId: string) => api<Foto[]>(`/vehiculos/${id}/fotos/${fotoId}/portada`, { metodo: 'PUT' }),
+    onSuccess: alCambiar,
+  })
+}
+
+export function useOrdenFotos(id: string) {
+  const alCambiar = useAlCambiarFotos(id)
+  return useMutation({
+    mutationFn: (ids: string[]) => api<Foto[]>(`/vehiculos/${id}/fotos/orden`, { metodo: 'PUT', cuerpo: { ids } }),
+    onSuccess: alCambiar,
+  })
+}
+
+export function useBorrarFoto(id: string) {
+  const alCambiar = useAlCambiarFotos(id)
+  return useMutation({
+    mutationFn: (fotoId: string) => api<void>(`/vehiculos/${id}/fotos/${fotoId}`, { metodo: 'DELETE' }),
+    onSuccess: () => alCambiar(),
+  })
+}
+
+// --- IA ----------------------------------------------------------------------------
+
+/** Texto libre → borrador del vehículo. No guarda nada. */
+export function useCargaRapida() {
+  return useMutation({
+    mutationFn: (texto: string) => api<CargaRapida>('/vehiculos/carga-rapida', { metodo: 'POST', cuerpo: { texto } }),
+  })
+}
+
+/** Borrador del texto de venta. Se guarda aparte, después de revisarlo. */
+export function useGenerarDescripcion(id: string) {
+  return useMutation({
+    mutationFn: () => api<{ descripcion: string }>(`/vehiculos/${id}/descripcion`, { metodo: 'POST' }),
   })
 }
 

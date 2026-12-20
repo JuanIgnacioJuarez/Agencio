@@ -80,14 +80,21 @@ export function AreaDeTexto({ etiqueta, error, ayuda, className, ...resto }: Com
 
 /** Una casilla de sí o no, con la etiqueta al lado y un área grande para el dedo. */
 export function Casilla({ etiqueta, ayuda, className = '', ...resto }: ComponentProps<'input'> & { etiqueta: string; ayuda?: string }) {
+  const id = useId()
   return (
-    <label className={`flex min-h-12 cursor-pointer items-start gap-3 ${className}`}>
-      <input type="checkbox" {...resto} className="mt-0.5 size-5 shrink-0 accent-tinta" />
-      <span>
-        <span className="block">{etiqueta}</span>
-        {ayuda && <span className="block text-sm text-apagado">{ayuda}</span>}
-      </span>
-    </label>
+    <div className={`flex min-h-12 items-start gap-3 ${className}`}>
+      <input id={id} type="checkbox" aria-describedby={ayuda ? `${id}-nota` : undefined} {...resto} className="mt-0.5 size-5 shrink-0 cursor-pointer accent-tinta" />
+      <div>
+        <label htmlFor={id} className="block cursor-pointer">
+          {etiqueta}
+        </label>
+        {ayuda && (
+          <p id={`${id}-nota`} className="text-sm text-apagado">
+            {ayuda}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 

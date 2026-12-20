@@ -50,7 +50,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
 - **Alta y edición** del vehículo completo. Si un vendedor cambia el precio, se avisa que le llega una notificación al dueño.
 - **Acciones:** traslado a otra sucursal; archivar y borrar definitivo (dueño).
 
-### 9.3 Stock: fotos y carga con IA
+### 9.3 Stock: fotos y carga con IA (hecha)
 - **Fotos desde el celular:**
   - varias a la vez, con la cámara o la galería;
   - barra de progreso;

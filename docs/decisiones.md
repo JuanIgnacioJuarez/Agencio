@@ -315,6 +315,16 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Acciones según el estado** (las mismas reglas que la API): se editan solo disponibles y en preparación; se traslada también un señado; archivar y borrar son del dueño, y no se ofrece borrar un señado o vendido. Borrar pide confirmación y explica que no se recupera.
 - **Fotos:** la ficha las muestra en una tira que se desliza con el dedo; subirlas y ordenarlas llega en la parte 9.3.
 
+## Pantallas del panel, parte 9.3: fotos y carga con IA
+
+- **Fotos achicadas en el celular antes de subirlas:** una foto de cámara pesa 4 a 12 MB, se sube con datos móviles, y el backend igual la deja en 1920 px. El navegador la baja a 2400 px como máximo en JPEG (una de 4000×3000 pasa de 1,8 MB a unos 330 KB) y el recorte final lo sigue haciendo el servidor. `createImageBitmap` respeta la orientación de la cámara y el JPEG nuevo ya no trae la ubicación GPS. Si el navegador no puede, se sube la original.
+- **Se suben de a una:** en datos móviles, varias en paralelo se pisan y fallan juntas. Si falla una, las demás siguen y al final se listan las que fallaron con el motivo. El avance se muestra por cantidad ("Subiendo 2 de 5"): `fetch` no informa el avance en bytes. No se elige más del lugar que queda (hasta 20 por vehículo).
+- **Ordenar con flechas, no arrastrando:** en el celular, arrastrar se confunde con deslizar la página; las flechas sirven también con teclado y lector de pantalla. La portada se elige aparte, y se explica que es la que se ve en la lista y en el catálogo.
+- **Carga rápida en la pantalla de alta:** el texto (escrito o dictado con el micrófono del teclado) completa el formulario de abajo, y lo que la IA no pudo completar queda marcado en rojo hasta que se completa. No se guarda solo. Lo que el texto dijo sin tener campo propio se muestra, para usarlo en la descripción.
+- **Descripción con IA en la ficha, no en el alta:** la IA la escribe con los datos guardados del vehículo, así que necesita que ya exista. Trae un borrador que se edita; recién "Guardar" lo publica. "Otra versión" pide otra.
+- **Las dos llamadas a la IA las prueba Nacho:** cuestan plata. Los tests simulan la API, incluido el aviso del límite de gasto (429).
+- **Al tocar un campo marcado, deja de estarlo** (por la carga rápida o por un error de la API). Para eso se usa `subscribe` de react-hook-form.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

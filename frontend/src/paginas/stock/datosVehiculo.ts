@@ -1,6 +1,6 @@
 /** Del formulario del vehículo a lo que pide la API, y al revés. */
 import type { FieldNamesMarkedBoolean } from 'react-hook-form'
-import type { Moneda, Origen, TipoVehiculo, Vehiculo, VehiculoCrear, VehiculoEditar } from '../../api/tipos'
+import type { BorradorVehiculo, Moneda, Origen, TipoVehiculo, Vehiculo, VehiculoCrear, VehiculoEditar } from '../../api/tipos'
 import { leerMonto, montoParaEditar } from '../../ui/formato'
 import { vacioANulo } from '../../ui/formulario'
 
@@ -115,4 +115,46 @@ export function paraEditar(d: Datos, cambiados: Partial<FieldNamesMarkedBoolean<
     cambios.moneda_costo = completo.moneda_costo
   }
   return cambios as VehiculoEditar
+}
+
+/** Lo que la IA sacó del texto, encima de los valores por defecto. Lo que no dijo, queda. */
+export function desdeBorrador(b: BorradorVehiculo, base: Datos): Datos {
+  const d = { ...base }
+  if (b.sucursal_id) d.sucursal_id = b.sucursal_id
+  if (b.origen) d.origen = b.origen
+  if (b.tipo_vehiculo) d.tipo_vehiculo = b.tipo_vehiculo
+  if (b.marca) d.marca = b.marca
+  if (b.modelo) d.modelo = b.modelo
+  if (b.version) d.version = b.version
+  if (b.anio !== null) d.anio = String(b.anio)
+  if (b.kilometraje !== null) d.kilometraje = String(b.kilometraje)
+  if (b.combustible) d.combustible = b.combustible
+  if (b.transmision) d.transmision = b.transmision
+  if (b.carroceria) d.carroceria = b.carroceria
+  if (b.cilindrada !== null) d.cilindrada = String(b.cilindrada)
+  if (b.color) d.color = b.color
+  if (b.color_detalle) d.color_detalle = b.color_detalle
+  if (b.precio) d.precio = montoParaEditar(b.precio)
+  if (b.moneda_precio) d.moneda_precio = b.moneda_precio
+  if (b.recibe_permuta !== null) d.recibe_permuta = b.recibe_permuta
+  if (b.patente) d.patente = b.patente
+  return d
+}
+
+/** Cómo se llama cada campo en el formulario, para decir qué falta completar. */
+export const NOMBRES_CAMPOS: Record<string, string> = {
+  sucursal_id: 'sucursal',
+  origen: 'origen',
+  tipo_vehiculo: 'tipo',
+  marca: 'marca',
+  modelo: 'modelo',
+  anio: 'año',
+  kilometraje: 'kilómetros',
+  combustible: 'combustible',
+  transmision: 'transmisión',
+  carroceria: 'carrocería',
+  cilindrada: 'cilindrada',
+  color: 'color',
+  precio: 'precio',
+  moneda_precio: 'moneda del precio',
 }

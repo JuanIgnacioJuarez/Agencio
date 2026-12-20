@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch, type FieldNamesMarkedBoolean } from 'react-hook-form'
 import { useSucursales } from '../../api/agencia'
 import type { TipoVehiculo, Vehiculo } from '../../api/tipos'
@@ -26,26 +26,50 @@ const ANIO_MAXIMO = new Date().getFullYear() + 1
 
 type Props = {
   vehiculo?: Vehiculo
+  /** Valores para arrancar (los de la carga rápida); si no, los del vehículo o vacíos. */
+  inicial?: Datos
+  /** Campos que la carga rápida no pudo completar: se marcan apenas se muestra. */
+  faltantes?: (keyof Datos)[]
   guardando: boolean
   onGuardar: (datos: Datos, cambiados: Partial<FieldNamesMarkedBoolean<Datos>>) => Promise<unknown>
 }
 
-export function FormVehiculo({ vehiculo, guardando, onGuardar }: Props) {
+export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onGuardar }: Props) {
   const usuario = useUsuario().data
   const sucursales = useSucursales().data ?? []
   const esDueno = usuario?.rol === 'dueno'
   const edicion = vehiculo !== undefined
   const [problema, setProblema] = useState<string | null>(null)
+  // Lo que falta después de la carga rápida se marca en rojo desde el principio. Se arma
+  // una sola vez: si cambiara en cada render, react-hook-form los volvería a poner y no
+  // se irían al completarlos.
+  const [marcados] = useState(() =>
+    Object.fromEntries(faltantes.map((c) => [c, { type: 'faltante', message: 'Completalo: no estaba en el texto' }])),
+  )
   const {
     register,
     handleSubmit,
     setError,
     setValue,
     getValues,
+    subscribe,
+    clearErrors,
     control,
     formState: { errors, dirtyFields, isDirty },
-  } = useForm<Datos>({ defaultValues: valoresIniciales(vehiculo, usuario?.sucursal_id ?? sucursales[0]?.id ?? '') })
+  } = useForm<Datos>({
+    defaultValues: inicial ?? valoresIniciales(vehiculo, usuario?.sucursal_id ?? sucursales[0]?.id ?? ''),
+    errors: marcados,
+  })
   const [tipo, origen] = useWatch({ control, name: ['tipo_vehiculo', 'origen'] })
+  // Un campo marcado (le faltaba algo, o la API lo rechazó) deja de estarlo al tocarlo.
+  useEffect(() => {
+    return subscribe({
+      formState: { values: true },
+      callback: ({ name }) => {
+        if (name) clearErrors(name as keyof Datos)
+      },
+    })
+  }, [subscribe, clearErrors])
   const carrocerias: readonly string[] = CARROCERIAS[tipo]
 
   return (
@@ -223,7 +247,7 @@ export function FormVehiculo({ vehiculo, guardando, onGuardar }: Props) {
       <Bloque titulo="Descripción">
         <AreaDeTexto
           etiqueta="Texto para el catálogo (opcional)"
-          ayuda="En la parte que sigue lo vas a poder escribir con IA."
+          ayuda="También la podés escribir con IA desde la ficha."
           {...register('descripcion', { maxLength: { value: 5000, message: 'Hasta 5000 caracteres' } })}
           error={errors.descripcion?.message}
         />
