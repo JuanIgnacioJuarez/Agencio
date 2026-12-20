@@ -80,3 +80,33 @@ export function conSesion(usuario: object = DUENO) {
   guardarToken('tok')
   return { 'GET /auth/yo': { cuerpo: usuario }, 'GET /agencia': { cuerpo: AGENCIA } }
 }
+
+export const VEHICULO = {
+  id: 'v1',
+  sucursal_id: 's1',
+  origen: 'compra',
+  tipo_vehiculo: 'auto',
+  marca: 'Volkswagen',
+  modelo: 'Gol Trend',
+  version: 'Highline 1.6',
+  anio: 2015,
+  kilometraje: 98000,
+  combustible: 'nafta',
+  transmision: 'manual',
+  carroceria: 'hatchback',
+  cilindrada: null,
+  color: 'gris',
+  color_detalle: null,
+  precio: '8500000.00',
+  moneda_precio: 'ARS',
+  recibe_permuta: true,
+  patente: 'AB123CD',
+  estado: 'disponible',
+  descripcion: null,
+  creado_en: '2026-12-01T12:00:00Z',
+  actualizado_en: '2026-12-01T12:00:00Z',
+  portada_url: null,
+}
+
+/** El mismo vehículo como lo ve el dueño: con el costo. */
+export const VEHICULO_DUENO = { ...VEHICULO, costo: '7000000.00', moneda_costo: 'ARS' }

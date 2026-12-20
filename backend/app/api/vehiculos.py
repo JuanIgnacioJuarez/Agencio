@@ -18,7 +18,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import exists, select
+from sqlalchemy import and_, exists, or_, select
 
 from app.almacenamiento import Almacen, get_almacen
 from app.api.deps import DB, Dueno, UsuarioActual
@@ -32,6 +32,7 @@ from app.api.notificaciones import (
     resolver_aviso,
     resolver_costo_pendiente,
 )
+from app.db.texto import contiene
 from app.models import (
     CambioPrecio,
     Consignacion,
@@ -100,14 +101,60 @@ def obtener_vehiculo(db: DB, vehiculo_id: uuid.UUID) -> Vehiculo:
     return vehiculo
 
 
+AlmacenDep = Annotated[Almacen, Depends(get_almacen)]
+
+
+def filtro_de_busqueda(texto: str):
+    """Cada palabra tiene que aparecer en la marca, el modelo, la versión o la patente.
+
+    Un año ("gol 2015") también vale. Así se busca parado en la playa con lo que se ve
+    del auto, sin elegir antes en qué campo.
+    """
+    condiciones = []
+    for palabra in texto.split()[:4]:
+        opciones = [
+            contiene(Vehiculo.marca, palabra),
+            contiene(Vehiculo.modelo, palabra),
+            contiene(Vehiculo.version, palabra),
+            # La patente se guarda sin espacios ni guiones.
+            contiene(Vehiculo.patente, palabra.replace("-", "")),
+        ]
+        if palabra.isdigit() and len(palabra) == 4:
+            opciones.append(Vehiculo.anio == int(palabra))
+        condiciones.append(or_(*opciones))
+    return and_(*condiciones)
+
+
+def _con_portadas(
+    db: DB, almacen: Almacen, vehiculos: list[VehiculoDueno | VehiculoVendedor]
+) -> list[VehiculoDueno | VehiculoVendedor]:
+    """Suma la URL de la foto de portada de cada vehículo, con una sola consulta."""
+    if not vehiculos:
+        return vehiculos
+    rutas = dict(
+        db.execute(
+            select(FotoVehiculo.vehiculo_id, FotoVehiculo.ruta).where(
+                FotoVehiculo.vehiculo_id.in_([v.id for v in vehiculos]),
+                FotoVehiculo.es_portada,
+            )
+        ).all()
+    )
+    for v in vehiculos:
+        if v.id in rutas:
+            v.portada_url = almacen.url(rutas[v.id])
+    return vehiculos
+
+
 @router.get("", response_model=list[VehiculoDueno] | list[VehiculoVendedor])
 def listar(
     db: DB,
     usuario: UsuarioActual,
+    almacen: AlmacenDep,
     estado: EstadoVehiculo | None = None,
     sucursal_id: uuid.UUID | None = None,
     tipo_vehiculo: TipoVehiculo | None = None,
     marca: Annotated[str | None, Query(max_length=60)] = None,
+    buscar: Annotated[str | None, Query(max_length=80)] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desde: Annotated[int, Query(ge=0)] = 0,
 ):
@@ -122,9 +169,11 @@ def listar(
     if tipo_vehiculo is not None:
         consulta = consulta.where(Vehiculo.tipo_vehiculo == tipo_vehiculo)
     if marca:
-        consulta = consulta.where(Vehiculo.marca.ilike(f"%{marca}%"))
+        consulta = consulta.where(contiene(Vehiculo.marca, marca))
+    if buscar and buscar.strip():
+        consulta = consulta.where(filtro_de_busqueda(buscar))
     consulta = consulta.order_by(Vehiculo.creado_en.desc(), Vehiculo.id).offset(desde).limit(limite)
-    return [para(usuario, v) for v in db.scalars(consulta)]
+    return _con_portadas(db, almacen, [para(usuario, v) for v in db.scalars(consulta)])
 
 
 @router.get("/{vehiculo_id}", response_model=VehiculoDueno | VehiculoVendedor)
@@ -252,7 +301,7 @@ def borrar(
     vehiculo_id: uuid.UUID,
     db: DB,
     _: Dueno,
-    almacen: Annotated[Almacen, Depends(get_almacen)],
+    almacen: AlmacenDep,
 ) -> None:
     """Borra el vehículo con sus fotos, traslados, cambios de precio y avisos.
 

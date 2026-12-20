@@ -51,7 +51,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET /agencia` · `PATCH /agencia` | todos · dueño | Datos de la agencia (nombre, email, teléfono, WhatsApp); el slug no se cambia |
 | `PUT/DELETE /agencia/logo` | dueño | Logo de la agencia (PNG con transparencia, hasta 600 px): va en el panel público y en el PDF |
-| `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo |
+| `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo. La lista busca por marca, modelo, versión, patente o año (`?buscar=`) y trae la foto de portada |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
 | `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene señas, presupuestos ni ventas |
 | `POST/GET /vehiculos/{id}/traslados` | todos | Traslado a otra sucursal · historial de traslados |
@@ -185,9 +185,9 @@ cd frontend && npm run tipos                               # genera src/api/esqu
 
 Estructura de `frontend/src/`:
 
-- `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo).
+- `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo; `vehiculos.ts`: stock).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) y la ayuda para formularios (`formulario.ts`).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) y el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`).
 
 Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).

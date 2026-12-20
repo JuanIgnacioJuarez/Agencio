@@ -69,3 +69,52 @@ export function Selector({
     </Envoltorio>
   )
 }
+
+export function AreaDeTexto({ etiqueta, error, ayuda, className, ...resto }: ComponentProps<'textarea'> & Comun) {
+  return (
+    <Envoltorio etiqueta={etiqueta} error={error} ayuda={ayuda} className={className}>
+      {(id, accesible) => <textarea id={id} rows={5} {...resto} {...accesible} className={`${LINEA} resize-y`} />}
+    </Envoltorio>
+  )
+}
+
+/** Una casilla de sí o no, con la etiqueta al lado y un área grande para el dedo. */
+export function Casilla({ etiqueta, ayuda, className = '', ...resto }: ComponentProps<'input'> & { etiqueta: string; ayuda?: string }) {
+  return (
+    <label className={`flex min-h-12 cursor-pointer items-start gap-3 ${className}`}>
+      <input type="checkbox" {...resto} className="mt-0.5 size-5 shrink-0 accent-tinta" />
+      <span>
+        <span className="block">{etiqueta}</span>
+        {ayuda && <span className="block text-sm text-apagado">{ayuda}</span>}
+      </span>
+    </label>
+  )
+}
+
+/**
+ * Elegir una entre pocas opciones a la vista (auto o moto, ARS o USD): un toque, sin
+ * abrir una lista. Son radios, así que se usa con `register` igual que un input.
+ */
+export function Opciones({
+  etiqueta,
+  opciones,
+  error,
+  ...resto
+}: Omit<ComponentProps<'input'>, 'type'> & { etiqueta: string; opciones: { valor: string; texto: string }[]; error?: string }) {
+  return (
+    <fieldset>
+      <legend className="titulo mb-2 block text-xs text-apagado">{etiqueta}</legend>
+      <div className="flex">
+        {opciones.map((o) => (
+          <label key={o.valor} className="-ml-0.5 flex-1 cursor-pointer first:ml-0">
+            <input type="radio" value={o.valor} {...resto} className="peer sr-only" />
+            <span className="titulo flex min-h-11 items-center justify-center border-2 border-tinta text-xs text-tinta peer-checked:bg-tinta peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              {o.texto}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && <p className="mt-1 text-sm text-error">{error}</p>}
+    </fieldset>
+  )
+}

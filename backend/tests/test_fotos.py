@@ -272,3 +272,15 @@ def test_r2_exige_todas_sus_variables():
 def test_fuera_de_local_las_fotos_van_a_r2():
     with pytest.raises(ValueError, match="ALMACEN=r2"):
         Settings(_env_file=None, entorno="produccion", jwt_secret="x" * 40, almacen="local")
+
+
+def test_la_lista_del_stock_trae_la_portada(cliente, cuenta_a, vehiculo):
+    otro = cliente.post(
+        "/vehiculos", headers=cuenta_a.headers, json=json_vehiculo(cuenta_a.sucursal_id)
+    ).json()
+    primera = subir(cliente, cuenta_a.headers, vehiculo).json()
+    subir(cliente, cuenta_a.headers, vehiculo)
+
+    stock = {v["id"]: v for v in cliente.get("/vehiculos", headers=cuenta_a.headers).json()}
+    assert stock[vehiculo]["portada_url"] == primera["url"]
+    assert stock[otro["id"]]["portada_url"] is None

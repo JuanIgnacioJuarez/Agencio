@@ -639,6 +639,23 @@
             }
           },
           {
+            "name": "buscar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Buscar"
+            }
+          },
+          {
             "name": "limite",
             "in": "query",
             "required": false,
@@ -7757,6 +7774,17 @@
             "format": "date-time",
             "title": "Actualizado En"
           },
+          "portada_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portada Url"
+          },
           "costo": {
             "anyOf": [
               {
@@ -8588,6 +8616,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Actualizado En"
+          },
+          "portada_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portada Url"
           }
         },
         "type": "object",

@@ -9,6 +9,10 @@ import { Inicio } from '../paginas/Inicio'
 import { Mas } from '../paginas/Mas'
 import { Proximamente } from '../paginas/Proximamente'
 import { Registro } from '../paginas/Registro'
+import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
+import { Ficha } from '../paginas/stock/Ficha'
+import { NuevoVehiculo } from '../paginas/stock/NuevoVehiculo'
+import { Stock } from '../paginas/stock/Stock'
 import { LayoutPanel } from './LayoutPanel'
 import { RequiereSesion } from './RequiereSesion'
 import { SoloDueno } from './SoloDueno'
@@ -36,7 +40,10 @@ export const rutas: RouteObject[] = [
             children: [
               { index: true, element: <Inicio /> },
               { path: 'mas', element: <Mas /> },
-              { path: 'stock', element: <Proximamente titulo="Stock" /> },
+              { path: 'stock', element: <Stock /> },
+              { path: 'stock/nuevo', element: <NuevoVehiculo /> },
+              { path: 'stock/:id', element: <Ficha /> },
+              { path: 'stock/:id/editar', element: <EditarVehiculo /> },
               { path: 'clientes', element: <Proximamente titulo="Clientes" /> },
               { path: 'presupuestos', element: <Proximamente titulo="Presupuestos" /> },
               { path: 'asistente', element: <Proximamente titulo="Asistente" /> },

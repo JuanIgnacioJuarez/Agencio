@@ -303,6 +303,18 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Vendedores nuevos:** la contraseña inicial la propone el panel (10 caracteres, sin letras que se confunden al dictarlas: l, 1, O, 0) y se muestra una sola vez al crearlo, para pasársela. El vendedor la cambia en su primer ingreso (paso 8). Desactivar pide confirmación y aclara que sus clientes y ventas quedan.
 - **Sucursales:** se crean y se editan; no se borran (el backend no lo permite, porque tienen vehículos y vendedores).
 
+## Pantallas del panel, parte 9.2: stock
+
+- **Búsqueda en el stock (backend):** `GET /vehiculos?buscar=` busca cada palabra en la marca, el modelo, la versión o la patente, sin tildes ni mayúsculas, y un número de cuatro cifras también como año ("gol 2015", "ab-123"). Es lo que se ve del auto parado en la playa, sin elegir antes el campo. Los comodines de LIKE (`%`, `_`) se buscan como texto. El filtro `marca` sigue y ahora también escapa los comodines.
+- **Portada en la lista (backend):** cada vehículo de `GET /vehiculos` trae `portada_url`, con una sola consulta para toda la página (no una por vehículo). En la ficha van todas las fotos, con su propio endpoint.
+- **Filtros en la URL** (`/panel/stock?buscar=gol&estado=senado`): al abrir un vehículo y volver, la lista sigue igual, y el link filtrado se puede mandar. Sin estado se ve "En stock" (todo menos lo archivado, como lo resuelve la API). La búsqueda sale cuando se deja de escribir (300 ms), no en cada letra. Páginas de 30 con "Cargar más".
+- **Montos como se escriben en Argentina:** "18.500" son dieciocho mil quinientos y "18.500,50" lleva centavos (`leerMonto`). Se muestran como en el PDF ("USD 18.500", "$ 1.234,50"), sin pasar por float.
+- **Editar manda solo lo que cambió:** así un vendedor nunca manda el costo (la API se lo rechaza) y el historial de precios registra un cambio solo cuando el precio cambió de verdad. Precio y moneda viajan juntos, igual que costo y moneda del costo.
+- **La sucursal no se edita en el formulario:** se cambia con "Trasladar", que deja el movimiento registrado.
+- **Costo:** solo el dueño lo ve y lo carga, en un bloque aparte que no aparece en consignación. Si falta, la ficha lo avisa. Al vendedor que cambia el precio se le avisa que le llega una notificación al dueño.
+- **Acciones según el estado** (las mismas reglas que la API): se editan solo disponibles y en preparación; se traslada también un señado; archivar y borrar son del dueño, y no se ofrece borrar un señado o vendido. Borrar pide confirmación y explica que no se recupera.
+- **Fotos:** la ficha las muestra en una tira que se desliza con el dedo; subirlas y ordenarlas llega en la parte 9.3.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

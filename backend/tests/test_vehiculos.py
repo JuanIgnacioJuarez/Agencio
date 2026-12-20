@@ -204,3 +204,35 @@ def test_vendedor_con_sucursal_de_otra_agencia(cliente, cuenta_a, cuenta_b):
         },
     )
     assert respuesta.status_code == 422
+
+
+def test_buscar_por_modelo_patente_o_anio(cliente, cuenta_a):
+    base = json_vehiculo(cuenta_a.sucursal_id)
+    crear(
+        cliente,
+        cuenta_a.headers,
+        **{
+            **base,
+            "marca": "Volkswagen",
+            "modelo": "Gol Trend",
+            "anio": 2015,
+            "patente": "AB 123 CD",
+        },
+    )
+    crear(
+        cliente,
+        cuenta_a.headers,
+        **{**base, "marca": "Fiat", "modelo": "Cronos", "anio": 2021, "patente": "AE456FG"},
+    )
+
+    def modelos(texto):
+        respuesta = cliente.get("/vehiculos", params={"buscar": texto}, headers=cuenta_a.headers)
+        return sorted(v["modelo"] for v in respuesta.json())
+
+    assert modelos("gol") == ["Gol Trend"]
+    assert modelos("volks trend") == ["Gol Trend"]
+    assert modelos("ab-123") == ["Gol Trend"]
+    assert modelos("2021") == ["Cronos"]
+    assert modelos("gol 2021") == []
+    # Los comodines de LIKE se buscan como texto, no como comodines.
+    assert modelos("%") == []

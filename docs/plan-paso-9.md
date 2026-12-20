@@ -38,7 +38,7 @@ Si a una pantalla le falta algo del backend (un filtro, un endpoint), se agrega 
 
 Va primero porque sin vendedores no se puede probar nada de lo que sigue desde el lado del vendedor.
 
-### 9.2 Stock: lista, ficha, alta y edición
+### 9.2 Stock: lista, ficha, alta y edición (hecha)
 - **Lista:**
   - foto de portada, precio, estado y sucursal;
   - búsqueda (marca, modelo, patente) y filtros por estado, sucursal y tipo;

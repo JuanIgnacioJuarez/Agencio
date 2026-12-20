@@ -145,6 +145,8 @@ class VehiculoVendedor(BaseModel):
     descripcion: str | None
     creado_en: datetime
     actualizado_en: datetime
+    # Solo en la lista del stock: la foto de la fila. En la ficha van todas (GET .../fotos).
+    portada_url: str | None = None
 
 
 class VehiculoDueno(VehiculoVendedor):

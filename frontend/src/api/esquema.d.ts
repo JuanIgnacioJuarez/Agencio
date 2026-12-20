@@ -2315,6 +2315,8 @@ export interface components {
              * Format: date-time
              */
             actualizado_en: string;
+            /** Portada Url */
+            portada_url?: string | null;
             /** Costo */
             costo: string | null;
             moneda_costo: components["schemas"]["Moneda"] | null;
@@ -2527,6 +2529,8 @@ export interface components {
              * Format: date-time
              */
             actualizado_en: string;
+            /** Portada Url */
+            portada_url?: string | null;
         };
         /** VendedorCrear */
         VendedorCrear: {
@@ -3132,6 +3136,7 @@ export interface operations {
                 sucursal_id?: string | null;
                 tipo_vehiculo?: components["schemas"]["TipoVehiculo"] | null;
                 marca?: string | null;
+                buscar?: string | null;
                 limite?: number;
                 desde?: number;
             };
