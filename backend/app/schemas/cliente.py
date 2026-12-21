@@ -38,6 +38,8 @@ class ClienteEditar(_CamposCliente):
     telefono: str | None = Field(default=None, max_length=30)
     email: EmailStr | None = None
     notas: str | None = Field(default=None, max_length=2000)
+    # A qué usuario queda asignado. Solo lo cambia el dueño.
+    usuario_id: uuid.UUID | None = None
 
 
 class ClienteSalida(BaseModel):

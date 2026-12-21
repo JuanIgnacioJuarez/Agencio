@@ -1313,6 +1313,8 @@ export interface components {
             email?: string | null;
             /** Notas */
             notas?: string | null;
+            /** Usuario Id */
+            usuario_id?: string | null;
         };
         /** ClienteSalida */
         ClienteSalida: {

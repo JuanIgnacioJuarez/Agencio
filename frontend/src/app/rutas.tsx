@@ -7,6 +7,10 @@ import { NoEncontrada, PantallaDeError } from '../paginas/Errores'
 import { Ingresar } from '../paginas/Ingresar'
 import { Inicio } from '../paginas/Inicio'
 import { Mas } from '../paginas/Mas'
+import { Clientes } from '../paginas/clientes/Clientes'
+import { EditarCliente } from '../paginas/clientes/EditarCliente'
+import { FichaCliente } from '../paginas/clientes/FichaCliente'
+import { NuevoCliente } from '../paginas/clientes/NuevoCliente'
 import { Proximamente } from '../paginas/Proximamente'
 import { Registro } from '../paginas/Registro'
 import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
@@ -44,7 +48,10 @@ export const rutas: RouteObject[] = [
               { path: 'stock/nuevo', element: <NuevoVehiculo /> },
               { path: 'stock/:id', element: <Ficha /> },
               { path: 'stock/:id/editar', element: <EditarVehiculo /> },
-              { path: 'clientes', element: <Proximamente titulo="Clientes" /> },
+              { path: 'clientes', element: <Clientes /> },
+              { path: 'clientes/nuevo', element: <NuevoCliente /> },
+              { path: 'clientes/:id', element: <FichaCliente /> },
+              { path: 'clientes/:id/editar', element: <EditarCliente /> },
               { path: 'presupuestos', element: <Proximamente titulo="Presupuestos" /> },
               { path: 'asistente', element: <Proximamente titulo="Asistente" /> },
               { path: 'ventas', element: <Proximamente titulo="Ventas y señas" /> },

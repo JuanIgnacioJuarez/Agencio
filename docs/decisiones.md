@@ -325,6 +325,15 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Las dos llamadas a la IA las prueba Nacho:** cuestan plata. Los tests simulan la API, incluido el aviso del límite de gasto (429).
 - **Al tocar un campo marcado, deja de estarlo** (por la carga rápida o por un error de la API). Para eso se usa `subscribe` de react-hook-form.
 
+## Pantallas del panel, parte 9.4: clientes
+
+- **El dueño pasa un cliente a otro vendedor** (`PATCH /clientes/{id}` con `usuario_id`). Es lo que pide el error de DNI repetido ("pedile al dueño que te lo asigne") y antes no había cómo hacerlo. Solo a alguien activo de la agencia (si no, 422); un vendedor que lo intenta recibe 403, y mandar su propio id no es un error. Lo que el cliente ya tenía (presupuestos, señas, ventas) queda con quien lo hizo: cuenta para las métricas de ese vendedor.
+- **WhatsApp sin pedir el número "bien escrito":** la agencia anota "261 15-555-0000" o "0261 4555000". El link se arma con 54, 9, el código de área sin 0 y el número sin 15. Si no se puede armar con seguridad (falta el código de área, por ejemplo), no hay botón y se explica qué falta: mejor eso que abrir el chat de otra persona. Los teléfonos con + de otro país se usan tal cual.
+- **WhatsApp también desde la lista:** escribirle a un cliente es lo que más se hace, así que no hace falta entrar a la ficha.
+- **La ficha muestra compras, señas y presupuestos** pidiendo cada lista con `cliente_id`. Las operaciones traen solo el id del vehículo: el nombre se pide aparte y queda en caché (un cliente tiene pocas). Las claves de esas consultas arrancan con `presupuestos`, `senas` y `ventas`, para que las pantallas de las partes que siguen las actualicen al cargar una.
+- **Una fecha sola ("2026-12-01") se muestra como ese día.** `new Date()` la toma a la medianoche de Greenwich, que en Argentina es el día anterior.
+- **El equipo solo lo pide el dueño:** para el vendedor, la lista y la ficha no muestran a quién atiende cada cliente (son todos suyos).
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

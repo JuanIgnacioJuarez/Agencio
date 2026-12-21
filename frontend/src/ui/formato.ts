@@ -50,7 +50,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 /** "2026-12-20T18:40:00Z" → "20 dic 2026" (en la hora de Argentina del navegador). */
 export function fecha(iso: string): string {
-  const d = new Date(iso)
+  // Una fecha sola ("2026-12-01") es ese día acá: new Date() la tomaría a la medianoche
+  // de Greenwich, que en Argentina es el día anterior.
+  const soloDia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  const d = soloDia ? new Date(Number(soloDia[1]), Number(soloDia[2]) - 1, Number(soloDia[3])) : new Date(iso)
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`
 }
 

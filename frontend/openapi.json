@@ -5107,6 +5107,18 @@
               }
             ],
             "title": "Notas"
+          },
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id"
           }
         },
         "type": "object",

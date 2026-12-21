@@ -52,6 +52,48 @@ def test_el_vendedor_ve_solo_sus_clientes(cliente, cuenta_a, vendedor_a):
     assert todos == {del_dueno["id"], propio["id"]}
 
 
+def test_el_dueno_asigna_un_cliente_a_un_vendedor(cliente, cuenta_a, vendedor_a):
+    del_dueno = alta_cliente(cliente, cuenta_a.headers, nombre="Del", apellido="Dueño", dni=None)
+    id_vendedor = cliente.get("/auth/yo", headers=vendedor_a).json()["id"]
+
+    respuesta = cliente.patch(
+        f"/clientes/{del_dueno['id']}", headers=cuenta_a.headers, json={"usuario_id": id_vendedor}
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json()["usuario_id"] == id_vendedor
+    # Ahora lo ve el vendedor.
+    assert cliente.get(f"/clientes/{del_dueno['id']}", headers=vendedor_a).status_code == 200
+
+
+def test_el_vendedor_no_reasigna_clientes(cliente, cuenta_a, vendedor_a):
+    propio = alta_cliente(cliente, vendedor_a, nombre="Propio", apellido="Vendedor", dni=None)
+    id_dueno = cliente.get("/auth/yo", headers=cuenta_a.headers).json()["id"]
+    url = f"/clientes/{propio['id']}"
+    assert cliente.patch(url, headers=vendedor_a, json={"usuario_id": id_dueno}).status_code == 403
+    # Mandar el propio no cambia nada y no es un error.
+    yo = cliente.get("/auth/yo", headers=vendedor_a).json()["id"]
+    assert cliente.patch(url, headers=vendedor_a, json={"usuario_id": yo}).status_code == 200
+
+
+def test_no_se_asigna_a_alguien_de_otra_agencia_ni_dado_de_baja(
+    cliente, cuenta_a, cuenta_b, vendedor_a
+):
+    propio = alta_cliente(cliente, cuenta_a.headers, dni=None)
+    url = f"/clientes/{propio['id']}"
+    ajeno = cliente.get("/auth/yo", headers=cuenta_b.headers).json()["id"]
+    assert (
+        cliente.patch(url, headers=cuenta_a.headers, json={"usuario_id": ajeno}).status_code == 422
+    )
+
+    vendedor = cliente.get("/auth/yo", headers=vendedor_a).json()["id"]
+    baja = cliente.patch(f"/usuarios/{vendedor}", headers=cuenta_a.headers, json={"activo": False})
+    assert baja.status_code == 200
+    respuesta = cliente.patch(url, headers=cuenta_a.headers, json={"usuario_id": vendedor})
+    assert respuesta.status_code == 422
+    nulo = cliente.patch(url, headers=cuenta_a.headers, json={"usuario_id": None})
+    assert nulo.status_code == 422
+
+
 def test_dni_repetido_en_la_agencia(cliente, cuenta_a, vendedor_a):
     alta_cliente(cliente, cuenta_a.headers)
     respuesta = cliente.post(

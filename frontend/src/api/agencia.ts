@@ -24,10 +24,12 @@ export function useSucursales() {
   })
 }
 
-export function useEquipo() {
+/** El equipo solo lo pide el dueño: para un vendedor, `activo` en false no lo pide. */
+export function useEquipo(activo = true) {
   return useQuery({
     queryKey: CLAVE_EQUIPO,
     queryFn: ({ signal }) => api<Usuario[]>('/usuarios', { senal: signal }),
+    enabled: activo,
   })
 }
 

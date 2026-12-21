@@ -58,7 +58,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
 - **Carga rápida:** el vendedor escribe o dicta ("Gol Trend 2015, 98 mil km, nafta, 8 millones"). La IA arma el borrador, se revisa lo que falta y recién ahí se guarda.
 - **Descripción con IA:** un borrador del texto de venta que se edita antes de guardar.
 
-### 9.4 Clientes
+### 9.4 Clientes (hecha)
 - Lista con búsqueda (nombre, DNI o teléfono), alta y edición.
 - Ficha del cliente con sus presupuestos, señas y compras.
 - Botón de WhatsApp con su número.

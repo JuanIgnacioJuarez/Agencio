@@ -105,11 +105,14 @@ def crear(datos: ClienteCrear, db: DB, usuario: UsuarioActual) -> Cliente:
 def editar(cliente_id: uuid.UUID, datos: ClienteEditar, db: DB, usuario: UsuarioActual):
     cliente = obtener_cliente(db, usuario, cliente_id)
     cambios = datos.model_dump(exclude_unset=True)
-    vacios = sorted(c for c in ("nombre", "apellido") if c in cambios and cambios[c] is None)
+    obligatorios = ("nombre", "apellido", "usuario_id")
+    vacios = sorted(c for c in obligatorios if c in cambios and cambios[c] is None)
     if vacios:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"Estos campos no pueden quedar vacíos: {vacios}"
         )
+    if cambios.get("usuario_id") not in (None, cliente.usuario_id):
+        _validar_asignacion(db, usuario, cambios["usuario_id"])
     for campo, valor in cambios.items():
         setattr(cliente, campo, valor)
     try:
@@ -117,3 +120,18 @@ def editar(cliente_id: uuid.UUID, datos: ClienteEditar, db: DB, usuario: Usuario
     except IntegrityError as error:
         raise _dni_repetido(db, error, usuario) from error
     return cliente
+
+
+def _validar_asignacion(db: DB, usuario: Usuario, usuario_id: uuid.UUID) -> None:
+    """Pasar un cliente a otro vendedor: solo el dueño, y a alguien activo de la agencia.
+
+    Lo que ya tenía (presupuestos, señas, ventas) queda con quien lo hizo; desde ahora el
+    cliente lo ve y lo atiende el nuevo.
+    """
+    if usuario.rol != Rol.DUENO:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el dueño puede asignar el cliente")
+    destino = db.get(Usuario, usuario_id)  # con RLS, uno de otra agencia no existe
+    if destino is None or not destino.activo:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "El vendedor no existe o está dado de baja"
+        )

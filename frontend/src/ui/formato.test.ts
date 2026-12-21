@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etiqueta, km, leerMonto, montoParaEditar, plata } from './formato'
+import { etiqueta, fecha, km, leerMonto, montoParaEditar, plata } from './formato'
 
 describe('plata', () => {
   it.each([
@@ -42,4 +42,10 @@ it('kilómetros y etiquetas', () => {
   expect(etiqueta('en_preparacion')).toBe('En preparación')
   expect(etiqueta('nafta')).toBe('Nafta')
   expect(etiqueta('gnc')).toBe('GNC')
+})
+
+describe('fecha', () => {
+  it('una fecha sola es ese día, sin correrse por la zona horaria', () => {
+    expect(fecha('2026-12-01')).toBe('1 dic 2026')
+  })
 })
