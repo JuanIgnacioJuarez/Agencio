@@ -10,7 +10,7 @@ describe('lo que ve el vendedor', () => {
     await screen.findByRole('heading', { name: 'Más' })
     const principal = screen.getByRole('main')
     expect(within(principal).getByRole('link', { name: /Ventas y señas/ })).toBeInTheDocument()
-    for (const nombre of ['Equipo', 'Sucursales', 'Datos y logo', 'Métricas', 'Consignaciones', 'Uso de IA']) {
+    for (const nombre of ['Equipo', 'Sucursales', 'Datos y logo', 'Métricas', 'Consignaciones']) {
       expect(within(principal).queryByRole('link', { name: new RegExp(nombre) })).toBeNull()
     }
   })

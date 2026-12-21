@@ -26,7 +26,7 @@ Si a una pantalla le falta algo del backend (un filtro, un endpoint), se agrega 
   - diálogo de confirmación;
   - aviso flotante de "guardado";
   - estado vacío.
-- **Navegación:** en el celular, la barra de abajo con **Stock · Clientes · Presupuestos · Asistente · Más**. "Más" abre el resto: ventas y señas, consignaciones, textos, equipo, métricas, uso de IA y ajustes. Al vendedor no le aparece lo del dueño. En escritorio, todo en la columna de la izquierda.
+- **Navegación:** en el celular, la barra de abajo con **Stock · Clientes · Presupuestos · Asistente · Más**. "Más" abre el resto: ventas y señas, consignaciones, textos, equipo, métricas y ajustes. Al vendedor no le aparece lo del dueño. En escritorio, todo en la columna de la izquierda.
 
 ## Las partes
 
@@ -96,7 +96,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
 - Ficha con lo que hay que liquidar, calculado por el backend, y el historial de cambios.
 - Liquidar y retirar sin vender, con confirmación.
 
-### 9.8 Asistente, textos, notificaciones, métricas e inicio
+### 9.8 Asistente, textos, notificaciones, métricas e inicio (hecha)
 - **Asistente:**
   - chat pensado para el celular;
   - las acciones que hizo (por ejemplo, un presupuesto creado) aparecen como link para abrirlo;
@@ -112,7 +112,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
   - ventas por vendedor;
   - capital invertido y deuda con consignantes;
   - todo separado por moneda, en tablas y barras simples, sin librería de gráficos.
-- **Uso de IA** (dueño): gasto del mes contra el límite, y tokens y latencia.
+- ~~**Uso de IA** (dueño)~~: no va. La IA viene incluida en la cuota; el gasto lo ve solo la plataforma (ver `decisiones.md`, parte 9.8).
 - **Inicio:**
   - al dueño, un resumen de las métricas;
   - al vendedor, accesos rápidos (cargar un auto, armar un presupuesto) y sus avisos.

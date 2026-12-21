@@ -42,7 +42,7 @@ Complementa a `Agencio_documento_de_proyecto_final.pdf` y al modelo de entidades
 - **Registro de uso por llamada** en la tabla `uso_ia` (con RLS): tokens de entrada, salida y caché, costo en USD, latencia, `stop_reason` y `request_id`. Sin contenido.
 - **Se registra también lo que no sirve** (rechazo o corte por `max_tokens`): esos tokens se cobran igual.
 - **Solo datos públicos al modelo** y escapados dentro de `<vehiculo>`, para que un campo cargado por el usuario no pueda inyectar instrucciones cerrando la etiqueta.
-- **El dueño ve el uso de IA** (`GET /uso-ia`); el vendedor no.
+- **El dueño ve el uso de IA** (`GET /uso-ia`); el vendedor no. *Cambiado en la parte 9.8: la IA viene incluida en la cuota y el panel no lo muestra (ver "Pantallas del panel, parte 9.8").*
 - **Sin prompt caching en las descripciones:** el system prompt es una sola llamada por pedido, sin vueltas que reusen el prefijo. La caché se aplicó al asistente (semana 4).
 
 ## Carga rápida (paso 6, semana 2)
@@ -367,6 +367,25 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **La liquidación la calcula la API**; la pantalla la muestra y el dueño confirma que la pagó. Si faltan pesos por dólar, la API lo dice con `falta_cotizacion` (no hace falta leer el mensaje) y la pantalla pide la cotización antes de confirmar.
 - **Cambiar el acuerdo pide el acuerdo completo y un motivo opcional**; el anterior queda en el historial con quién lo cambió. **Retirar sin vender pide confirmar** y explica que sale del stock y que se cierran los presupuestos vigentes.
 - **Vender o anular un consignado recarga las consignaciones**: cambia su estado y lo que hay para liquidar.
+
+## Pantallas del panel, parte 9.8: la IA viene incluida en la cuota
+
+- **La agencia no paga la IA aparte:** entra en su cuota mensual. Lo que cuesta cada llamada es un costo de la plataforma, así que el panel no tiene la sección "Uso de IA" y el dueño no ve montos de IA en ningún lado.
+- **El límite mensual sigue**, para cuidar el margen de la plataforma si una agencia usa mucho la IA. Al llegar, el mensaje no dice cuánto costó: "Este mes ya se usó toda la IA incluida en tu plan. Vuelve a estar disponible el 1 de …".
+- **`GET /uso-ia` queda en la API** (la usan los tests y sirve para controlar el gasto) hasta que exista el panel de administración de la plataforma, adonde pasa.
+- **Pendiente para cuando se armen los planes:** si un plan más caro trae más uso de IA. El límite por agencia (`agencia.limite_ia_usd_mensual`) ya permite hacerlo.
+
+## Pantallas del panel, parte 9.8: asistente, textos, notificaciones, métricas e inicio
+
+- **La charla con el asistente vive en la caché de consultas**, no en la pantalla ni en el navegador: sigue si se va a ver el presupuesto que armó y se vuelve, se borra al recargar y se vacía al cerrar sesión con todo lo demás (no deja datos de clientes guardados). "Charla nueva" la empieza de cero.
+- **Mientras responde, "Pensando…"**; si falla (por ejemplo, el límite del mes), el error queda en la charla y el mensaje vuelve al campo para reintentar. Enter manda; Shift+Enter, otro renglón. La respuesta es texto plano (así se lo pide el system prompt), con sus saltos de línea.
+- **Solo lo que creó lleva link** (el presupuesto o el cliente nuevo); lo que buscó, no. Al crear algo, se recargan las listas de presupuestos y clientes.
+- **Sugerencias para arrancar** en vez de una pantalla vacía; la de métricas, solo al dueño. En el navegador no se probó con la API real (cuesta plata): la prueba es de Nacho.
+- **Textos:** se buscan y se copian con un toque (para WhatsApp). Solo el dueño crea, edita y borra; sin textos, se le ofrecen Financiación, Garantía y Horarios para empezar.
+- **Contador de avisos en la banda**, en todas las pantallas del panel: "Avisos" y el número en escritorio, una campanita en el celular (la palabra le quitaba lugar al nombre de la agencia). Más de 99, "99+". Se vuelve a pedir cada minuto y cuando algo cambia avisos.
+- **Tocar un aviso lo marca leído y lleva a resolverlo:** a la ficha del vehículo (costo, cambio de precio, permuta) o a cargar el acuerdo. "Marcar todas leídas" va con los filtros y no en el título: en el celular no entraban.
+- **Métricas:** cuatro períodos fijos (últimos 12 meses, este mes, mes pasado, este año) en vez de elegir fechas. Cada moneda por separado ("$ 1.500.000 + USD 2.000"), nunca sumadas. Barras de CSS por cantidad de ventas, sin librería de gráficos. Lo que deja un número corto se dice al lado (ventas sin ganancia calculada, vehículos sin costo, liquidaciones sin calcular).
+- **Inicio:** al dueño, cómo va el mes (vendidos, ganancia, stock y deuda con consignantes) y el link a métricas; a los dos, accesos rápidos y los últimos avisos sin leer. El vendedor no pide métricas (la API se las negaría).
 
 ## Hoja de ruta
 

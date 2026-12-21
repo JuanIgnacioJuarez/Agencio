@@ -77,9 +77,10 @@ def pedir(
     limite = limite_de(db, usuario.agencia_id)
     if gastado_en_el_mes(db, usuario.agencia_id) >= limite:
         log.warning("IA %s: agencia %s en su límite mensual", funcion, usuario.agencia_id)
+        # La IA viene incluida en la cuota: a la agencia no se le muestra cuánto cuesta.
         raise LimiteAlcanzado(
-            f"La agencia llegó al límite mensual de uso de IA (USD {limite:.2f}). "
-            f"Se renueva el {proximo_mes()}"
+            "Este mes ya se usó toda la IA incluida en tu plan. "
+            f"Vuelve a estar disponible el {proximo_mes()}."
         )
 
     inicio = time.perf_counter()

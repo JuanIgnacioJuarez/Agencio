@@ -6,6 +6,10 @@ import { CambiarPassword } from '../paginas/CambiarPassword'
 import { NoEncontrada, PantallaDeError } from '../paginas/Errores'
 import { Ingresar } from '../paginas/Ingresar'
 import { Inicio } from '../paginas/Inicio'
+import { Asistente } from '../paginas/asistente/Asistente'
+import { Metricas } from '../paginas/metricas/Metricas'
+import { Notificaciones } from '../paginas/notificaciones/Notificaciones'
+import { Textos } from '../paginas/textos/Textos'
 import { Mas } from '../paginas/Mas'
 import { Clientes } from '../paginas/clientes/Clientes'
 import { EditarCliente } from '../paginas/clientes/EditarCliente'
@@ -65,13 +69,13 @@ export const rutas: RouteObject[] = [
               { path: 'presupuestos', element: <Presupuestos /> },
               { path: 'presupuestos/nuevo', element: <NuevoPresupuesto /> },
               { path: 'presupuestos/:id', element: <FichaPresupuesto /> },
-              { path: 'asistente', element: <Proximamente titulo="Asistente" /> },
+              { path: 'asistente', element: <Asistente /> },
               { path: 'ventas', element: <VentasYSenas /> },
               { path: 'ventas/nueva', element: <NuevaVenta /> },
               { path: 'ventas/senas/nueva', element: <NuevaSena /> },
               { path: 'ventas/:id', element: <FichaVenta /> },
-              { path: 'textos', element: <Proximamente titulo="Textos" /> },
-              { path: 'notificaciones', element: <Proximamente titulo="Notificaciones" /> },
+              { path: 'textos', element: <Textos /> },
+              { path: 'notificaciones', element: <Notificaciones /> },
               {
                 element: <SoloDueno />,
                 children: [
@@ -81,8 +85,7 @@ export const rutas: RouteObject[] = [
                   { path: 'consignaciones', element: <Consignaciones /> },
                   { path: 'consignaciones/nueva', element: <NuevaConsignacion /> },
                   { path: 'consignaciones/:id', element: <FichaConsignacion /> },
-                  { path: 'metricas', element: <Proximamente titulo="Métricas" /> },
-                  { path: 'uso-ia', element: <Proximamente titulo="Uso de IA" /> },
+                  { path: 'metricas', element: <Metricas /> },
                 ],
               },
               { path: '*', element: <NoEncontrada /> },

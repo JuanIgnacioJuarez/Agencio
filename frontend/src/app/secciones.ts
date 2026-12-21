@@ -25,7 +25,6 @@ export const SECCIONES: Seccion[] = [
   { ruta: '/panel/agencia', nombre: 'Datos y logo', grupo: 'agencia', soloDueno: true },
   { ruta: '/panel/sucursales', nombre: 'Sucursales', grupo: 'agencia', soloDueno: true },
   { ruta: '/panel/equipo', nombre: 'Equipo', grupo: 'agencia', soloDueno: true },
-  { ruta: '/panel/uso-ia', nombre: 'Uso de IA', grupo: 'agencia', soloDueno: true },
 ]
 
 export const GRUPOS = { operacion: 'Operación', agencia: 'Agencia' } as const

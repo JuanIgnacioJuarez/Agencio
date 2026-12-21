@@ -9,8 +9,11 @@ import { guardarToken } from '../sesion/token'
 type Respuesta = { status?: number; cuerpo?: unknown; headers?: Record<string, string> }
 /** El pedido, y si mandó archivos, el FormData tal cual (Request no acepta el de jsdom). */
 export type Pedido = Request & { formulario?: FormData }
-/** Un Response se devuelve tal cual: para lo que no es JSON, como un PDF. */
-type Manejador = Respuesta | ((pedido: Pedido) => Respuesta | Response)
+/**
+ * Un Response se devuelve tal cual: para lo que no es JSON, como un PDF. Una promesa
+ * deja la respuesta en espera, para ver lo que muestra la pantalla mientras tanto.
+ */
+type Manejador = Respuesta | ((pedido: Pedido) => Respuesta | Response | Promise<Respuesta>)
 
 /**
  * API falsa: "GET /auth/yo" → respuesta. Lo que no está en el mapa falla el test, así
@@ -25,7 +28,7 @@ export function apiFalsa(mapa: Record<string, Manejador>) {
     const ruta = pedido.url.replace(API_URL, '').split('?')[0]
     const manejador = mapa[`${pedido.method} ${ruta}`]
     if (!manejador) throw new Error(`Pedido inesperado: ${pedido.method} ${ruta}`)
-    const resultado = typeof manejador === 'function' ? manejador(pedido) : manejador
+    const resultado = typeof manejador === 'function' ? await manejador(pedido) : manejador
     if (resultado instanceof Response) return resultado
     const { status = 200, cuerpo, headers = {} } = resultado
     const conCuerpo = cuerpo !== undefined && status !== 204
@@ -80,7 +83,8 @@ export const SUCURSALES = [
 /** Un usuario con sesión en el panel: GET /auth/yo y /agencia ya respondidos. */
 export function conSesion(usuario: object = DUENO) {
   guardarToken('tok')
-  return { 'GET /auth/yo': { cuerpo: usuario }, 'GET /agencia': { cuerpo: AGENCIA } }
+  // El contador de avisos de la banda se pide en todas las pantallas del panel.
+  return { 'GET /auth/yo': { cuerpo: usuario }, 'GET /agencia': { cuerpo: AGENCIA }, 'GET /notificaciones/resumen': { cuerpo: { no_leidas: 0 } } }
 }
 
 export const VEHICULO = {

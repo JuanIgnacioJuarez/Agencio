@@ -48,8 +48,10 @@ def test_al_llegar_al_limite_no_se_llama_a_la_api(cliente, cuenta_a, vehiculo, g
         assert describir(cliente, cuenta_a, vehiculo).status_code == 200
         respuesta = describir(cliente, cuenta_a, vehiculo)  # ya pasó los USD 10
     assert respuesta.status_code == 429
-    assert "límite mensual" in respuesta.json()["detail"]
-    assert proximo_mes() in respuesta.json()["detail"]
+    detalle = respuesta.json()["detail"]
+    assert "toda la IA incluida en tu plan" in detalle
+    assert proximo_mes() in detalle
+    assert "USD" not in detalle  # el costo de la IA es de la plataforma, no de la agencia
     assert len(ia.pedidos) == 1  # la segunda no llegó a la API
 
 

@@ -97,9 +97,11 @@ function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
 function Costo({ vehiculo: v }: { vehiculo: Vehiculo }) {
   if (!v.costo || !v.moneda_costo) {
     return (
-      <Aviso tipo="info">
-        <strong>Falta el costo.</strong> Sin él no se calcula la ganancia de la venta. Cargalo en "Editar".
-      </Aviso>
+      <div className="mb-8">
+        <Aviso tipo="info">
+          <strong>Falta el costo.</strong> Sin él no se calcula la ganancia de la venta. Cargalo en "Editar".
+        </Aviso>
+      </div>
     )
   }
   return (

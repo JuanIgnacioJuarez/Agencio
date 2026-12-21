@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAgencia, useCerrarSesion, useUsuario } from '../sesion/sesion'
+import { useResumenAvisos } from '../api/notificaciones'
+import { contador } from '../paginas/notificaciones/datosNotificaciones'
 import { Encabezado } from '../ui/Encabezado'
 import { GRUPOS, RUTA_MAS, SECCIONES, seccionesPara } from './secciones'
 
@@ -30,8 +32,9 @@ export function LayoutPanel() {
     <div className="min-h-dvh pb-20 md:pb-0">
       <header className="sticky top-0 z-10 border-b-4 border-tinta">
         <Link to="/panel" aria-label="Inicio">
-          <Encabezado nombre={agencia.data?.nombre ?? 'Agencio'} logoUrl={agencia.data?.logo_url} />
+          <Encabezado nombre={agencia.data?.nombre ?? 'Agencio'} logoUrl={agencia.data?.logo_url} lugarALaDerecha />
         </Link>
+        <ContadorAvisos />
       </header>
 
       <div className="md:flex">
@@ -95,5 +98,25 @@ export function LayoutPanel() {
         </main>
       </div>
     </div>
+  )
+}
+
+/** En la banda, siempre a mano: cuántos avisos sin leer hay, y el camino a la lista. */
+function ContadorAvisos() {
+  const resumen = useResumenAvisos()
+  const n = resumen.data?.no_leidas ?? 0
+  return (
+    <Link
+      to="/panel/notificaciones"
+      aria-label={n > 0 ? `Notificaciones: ${n} sin leer` : 'Notificaciones'}
+      className="titulo absolute inset-y-0 right-0 flex items-center gap-2 pr-4 text-[0.65rem] text-white md:pr-6"
+    >
+      {/* En el celular, una campanita: la palabra le quita lugar al nombre de la agencia. */}
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-5 w-5 sm:hidden ${n > 0 ? '' : 'opacity-60'}`} fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0" strokeLinejoin="round" />
+      </svg>
+      <span className={`hidden sm:inline ${n > 0 ? '' : 'opacity-60'}`}>Avisos</span>
+      {n > 0 && <span className="min-w-6 bg-white px-1.5 py-0.5 text-center text-tinta">{contador(n)}</span>}
+    </Link>
   )
 }

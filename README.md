@@ -77,7 +77,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET /metricas` | dueño | Ganancia por mes, vendidos, días en stock, ventas por vendedor, capital invertido y deuda con consignantes (por moneda) |
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
-| `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite |
+| `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite. No está en el panel: pasa al panel de administración |
 | `GET /publico/agencias/{slug}` | sin sesión | Encabezado del catálogo: nombre, logo, WhatsApp, si está pausada y marcas publicadas |
 | `GET /publico/agencias/{slug}/vehiculos` | sin sesión | Catálogo de vehículos disponibles con filtros (tipo, marca, moneda y precio, año, combustible, transmisión, carrocería) |
 | `GET /publico/agencias/{slug}/vehiculos/{id}` | sin sesión | Detalle público con fotos, sucursal y WhatsApp |
@@ -137,7 +137,7 @@ uv run python -m evals.asistente permisos injection   # por categoría o por id
 
 #### Límite de gasto de IA
 
-Cada agencia tiene un límite mensual (USD 10 por defecto, `LIMITE_IA_USD_MENSUAL`). Al llegar, las funciones de IA responden 429 hasta el mes siguiente.
+Cada agencia tiene un límite mensual (USD 10 por defecto, `LIMITE_IA_USD_MENSUAL`). Al llegar, las funciones de IA responden 429 hasta el mes siguiente, con un mensaje sin montos: la IA está incluida en la cuota y su costo lo ve solo la plataforma.
 
 #### Tasa de acierto de la carga rápida
 
@@ -188,6 +188,6 @@ Estructura de `frontend/src/`:
 - `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo; `vehiculos.ts`: stock).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`, `ventas/`, `consignaciones/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`, `ventas/`, `consignaciones/`, `asistente/`, `textos/`, `notificaciones/`, `metricas/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
 
 Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).
