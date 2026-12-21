@@ -87,20 +87,31 @@ def salida(db: Session, presupuesto: Presupuesto, dia: date | None = None) -> Pr
     saldo = presupuesto.precio
     if sena is not None:
         saldo -= convertir(sena.monto, sena.moneda, presupuesto.moneda, presupuesto.cotizacion_usd)
+    calculados = {"sena", "pagos", "saldo", "cliente_nombre", "vehiculo_nombre", "link"}
     datos = {
         campo: getattr(presupuesto, campo)
         for campo in PresupuestoSalida.model_fields
-        if campo not in {"sena", "pagos", "saldo"}
+        if campo not in calculados
     }
+    # db.get no vuelve a la base si listar ya los trajo (quedan en la sesión).
+    cliente = db.get(Cliente, presupuesto.cliente_id)
+    vehiculo = db.get(Vehiculo, presupuesto.vehiculo_id)
     resultado = PresupuestoSalida(
         **datos,
         sena=SenaDescontada(id=sena.id, monto=sena.monto, moneda=sena.moneda) if sena else None,
         pagos=[PagoSalida.model_validate(p) for p in pagos],
         saldo=saldo,
+        cliente_nombre=f"{cliente.nombre} {cliente.apellido}",
+        vehiculo_nombre=f"{vehiculo.marca} {vehiculo.modelo} {vehiculo.anio}",
+        link=link_publico(presupuesto),
     )
     if esta_vencido(presupuesto, dia):
         resultado.estado = EstadoPresupuesto.VENCIDO
     return resultado
+
+
+def link_publico(presupuesto: Presupuesto) -> str:
+    return f"{get_settings().url_sitio.rstrip('/')}/p/{presupuesto.token_publico}"
 
 
 def obtener_presupuesto(db: Session, usuario: Usuario, presupuesto_id: uuid.UUID) -> Presupuesto:
@@ -120,16 +131,32 @@ def listar(
     usuario: UsuarioActual,
     vehiculo_id: uuid.UUID | None = None,
     cliente_id: uuid.UUID | None = None,
+    estado: EstadoPresupuesto | None = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desde: Annotated[int, Query(ge=0)] = 0,
 ):
+    """Vencido no se guarda: es un vigente cuya fecha pasó. El filtro lo respeta."""
     consulta = visibles(usuario)
     if vehiculo_id is not None:
         consulta = consulta.where(Presupuesto.vehiculo_id == vehiculo_id)
     if cliente_id is not None:
         consulta = consulta.where(Presupuesto.cliente_id == cliente_id)
+    if estado == EstadoPresupuesto.VENCIDO:
+        consulta = consulta.where(
+            Presupuesto.estado == EstadoPresupuesto.VIGENTE, Presupuesto.fecha_vencimiento < hoy()
+        )
+    elif estado == EstadoPresupuesto.VIGENTE:
+        consulta = consulta.where(
+            Presupuesto.estado == estado, Presupuesto.fecha_vencimiento >= hoy()
+        )
+    elif estado is not None:
+        consulta = consulta.where(Presupuesto.estado == estado)
     consulta = consulta.order_by(Presupuesto.creado_en.desc(), Presupuesto.id)
-    return [salida(db, p) for p in db.scalars(consulta.offset(desde).limit(limite))]
+    presupuestos = list(db.scalars(consulta.offset(desde).limit(limite)))
+    # Clientes y vehículos de la página en dos consultas, no dos por presupuesto.
+    db.scalars(select(Cliente).where(Cliente.id.in_({p.cliente_id for p in presupuestos}))).all()
+    db.scalars(select(Vehiculo).where(Vehiculo.id.in_({p.vehiculo_id for p in presupuestos}))).all()
+    return [salida(db, p) for p in presupuestos]
 
 
 @router.get("/{presupuesto_id}", response_model=PresupuestoSalida)
@@ -211,7 +238,7 @@ def datos_pdf(db: Session, presupuesto: Presupuesto, almacen: Almacen) -> DatosP
         pagos=[LineaPago(p.tipo, p.monto, p.moneda, p.detalle) for p in resumen.pagos],
         cotizacion_usd=presupuesto.cotizacion_usd,
         observaciones=presupuesto.observaciones,
-        link=f"{sitio}/p/{presupuesto.token_publico}",
+        link=link_publico(presupuesto),
         contacto=[linea for linea in contacto if linea],
         logo=_leer(almacen, agencia.logo_ruta),
         foto=_leer(almacen, portada),

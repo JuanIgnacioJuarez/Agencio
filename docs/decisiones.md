@@ -334,6 +334,17 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Una fecha sola ("2026-12-01") se muestra como ese día.** `new Date()` la toma a la medianoche de Greenwich, que en Argentina es el día anterior.
 - **El equipo solo lo pide el dueño:** para el vendedor, la lista y la ficha no muestran a quién atiende cada cliente (son todos suyos).
 
+## Pantallas del panel, parte 9.5: presupuestos
+
+- **La API filtra por estado, y "vencido" es una cuenta:** no se guarda, es un vigente cuya fecha pasó. `?estado=vigente` excluye esos y `?estado=vencido` trae solo esos, igual que lo que muestra cada presupuesto.
+- **Cada presupuesto trae el nombre del cliente y del vehículo, y su link:** sin eso, la lista pediría cada cliente y cada vehículo aparte (hasta 60 pedidos por página). Clientes y vehículos de la página se cargan en dos consultas. El link sale del mismo lugar que el del PDF (`URL_SITIO`), así no puede haber dos distintos.
+- **Se llega con el vehículo o el cliente ya elegidos:** "Presupuestar" está en la ficha de cada uno (`/panel/presupuestos/nuevo?vehiculo=…&cliente=…`). Si no, se buscan ahí mismo. Solo se ofrecen vehículos que se pueden presupuestar.
+- **Cliente nuevo en el momento, con lo mínimo:** nombre, apellido y teléfono (para mandárselo por WhatsApp). Se guarda antes que el presupuesto, así un error en uno no pierde el otro.
+- **Lo que falta para el precio se calcula en centavos enteros** (`BigInt`), nunca con decimales de punto flotante. Solo si todo está en la moneda del precio y sin seña: con pesos y dólares mezclados, o con una seña que puede estar en otra moneda, la cuenta la hace la API con la cotización y avisa si no da.
+- **El PDF se baja con la sesión:** el endpoint pide el token, así que no alcanza con un link. Se pide el archivo y se entrega al navegador para que lo guarde.
+- **Mandarlo va primero en la ficha:** WhatsApp (al número del cliente, con un texto armado y el link), Descargar PDF y Copiar link. Si el número del cliente no sirve para WhatsApp, el chat se abre sin número y se elige el contacto.
+- **"Lo aceptó" no pide confirmar y "No lo tomó" sí:** rechazar no se puede deshacer. La ficha aclara que aceptar no reserva el vehículo; para eso está la seña. A uno vencido se le ofrece armar otro con los mismos datos.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

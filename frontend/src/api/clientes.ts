@@ -6,8 +6,9 @@ import type { Cliente, ClienteCrear, ClienteEditar, Presupuesto, Sena, Venta } f
 const CLAVE = ['clientes'] as const
 export const POR_PAGINA = 50
 
-export function useClientes(buscar?: string) {
+export function useClientes(buscar?: string, activo = true) {
   return useInfiniteQuery({
+    enabled: activo,
     queryKey: [...CLAVE, 'lista', buscar ?? ''],
     queryFn: ({ pageParam, signal }) =>
       api<Cliente[]>('/clientes', { params: { buscar, limite: POR_PAGINA, desde: pageParam }, senal: signal }),
@@ -16,8 +17,9 @@ export function useClientes(buscar?: string) {
   })
 }
 
-export function useCliente(id: string) {
+export function useCliente(id: string, activo = true) {
   return useQuery({
+    enabled: activo,
     queryKey: [...CLAVE, id],
     queryFn: ({ signal }) => api<Cliente>(`/clientes/${id}`, { senal: signal }),
   })

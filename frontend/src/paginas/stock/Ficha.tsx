@@ -126,6 +126,14 @@ function Acciones({ vehiculo: v, sucursales, esDueno }: { vehiculo: Vehiculo; su
             Editar
           </Link>
         )}
+        {['disponible', 'en_preparacion', 'senado'].includes(v.estado) && (
+          <Link
+            to={`/panel/presupuestos/nuevo?vehiculo=${v.id}`}
+            className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-sm hover:bg-white"
+          >
+            Presupuestar
+          </Link>
+        )}
         {puedeTrasladar && !trasladando && (
           <Boton variante="secundario" onClick={() => setTrasladando(true)}>
             Trasladar

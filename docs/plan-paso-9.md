@@ -64,7 +64,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
 - Botón de WhatsApp con su número.
 - El vendedor solo ve los suyos (ya lo hace el backend).
 
-### 9.5 Presupuestos
+### 9.5 Presupuestos (hecha)
 - **Lista:** filtros por estado (vigente, aceptado, rechazado, vencido).
 - **Armar uno:**
   - se elige el vehículo y el cliente, o se crea el cliente en el momento;

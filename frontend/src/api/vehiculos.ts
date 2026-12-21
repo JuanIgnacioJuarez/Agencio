@@ -15,8 +15,9 @@ export type FiltrosStock = {
 }
 
 /** El stock de a páginas: "Cargar más" pide la siguiente. */
-export function useStock(filtros: FiltrosStock) {
+export function useStock(filtros: FiltrosStock, activo = true) {
   return useInfiniteQuery({
+    enabled: activo,
     queryKey: [...CLAVE, 'lista', filtros],
     queryFn: ({ pageParam, signal }) =>
       api<Vehiculo[]>('/vehiculos', { params: { ...filtros, limite: POR_PAGINA, desde: pageParam }, senal: signal }),
@@ -25,8 +26,9 @@ export function useStock(filtros: FiltrosStock) {
   })
 }
 
-export function useVehiculo(id: string) {
+export function useVehiculo(id: string, activo = true) {
   return useQuery({
+    enabled: activo,
     queryKey: [...CLAVE, id],
     queryFn: ({ signal }) => api<Vehiculo>(`/vehiculos/${id}`, { senal: signal }),
   })

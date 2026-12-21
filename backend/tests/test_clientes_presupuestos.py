@@ -202,6 +202,39 @@ def test_un_presupuesto_vencido_se_muestra_vencido(cliente, cuenta_a, vehiculo, 
     )
 
 
+def test_filtro_por_estado_con_los_vencidos(cliente, cuenta_a, vehiculo, monkeypatch):
+    ana = alta_cliente(cliente, cuenta_a.headers)
+
+    def presupuestar(dias):
+        cuerpo = {"vehiculo_id": vehiculo["id"], "cliente_id": ana["id"], "validez_dias": dias}
+        return cliente.post("/presupuestos", headers=cuenta_a.headers, json=cuerpo).json()
+
+    corto, largo, rechazado = presupuestar(2), presupuestar(30), presupuestar(30)
+    cliente.post(f"/presupuestos/{rechazado['id']}/rechazar", headers=cuenta_a.headers)
+    pasado = date.fromisoformat(corto["fecha_vencimiento"]) + timedelta(days=1)
+    monkeypatch.setattr("app.api.presupuestos.hoy", lambda: pasado)
+
+    def ids(estado):
+        r = cliente.get("/presupuestos", headers=cuenta_a.headers, params={"estado": estado})
+        return {p["id"] for p in r.json()}
+
+    assert ids("vencido") == {corto["id"]}
+    assert ids("vigente") == {largo["id"]}
+    assert ids("rechazado") == {rechazado["id"]}
+    assert ids("aceptado") == set()
+
+
+def test_el_presupuesto_trae_nombres_y_link(cliente, cuenta_a, vehiculo):
+    ana = alta_cliente(cliente, cuenta_a.headers)
+    cuerpo = {"vehiculo_id": vehiculo["id"], "cliente_id": ana["id"]}
+    p = cliente.post("/presupuestos", headers=cuenta_a.headers, json=cuerpo).json()
+    assert p["cliente_nombre"] == "Ana Pérez"
+    assert p["vehiculo_nombre"] == f"{vehiculo['marca']} {vehiculo['modelo']} {vehiculo['anio']}"
+    assert p["link"].endswith(f"/p/{p['token_publico']}")
+    lista = cliente.get("/presupuestos", headers=cuenta_a.headers).json()
+    assert lista[0]["cliente_nombre"] == "Ana Pérez"
+
+
 def test_no_se_presupuesta_con_datos_de_otra_agencia(cliente, cuenta_a, cuenta_b, vehiculo):
     de_b = alta_cliente(cliente, cuenta_b.headers)
     respuesta = cliente.post(

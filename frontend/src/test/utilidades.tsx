@@ -9,7 +9,8 @@ import { guardarToken } from '../sesion/token'
 type Respuesta = { status?: number; cuerpo?: unknown; headers?: Record<string, string> }
 /** El pedido, y si mandó archivos, el FormData tal cual (Request no acepta el de jsdom). */
 export type Pedido = Request & { formulario?: FormData }
-type Manejador = Respuesta | ((pedido: Pedido) => Respuesta)
+/** Un Response se devuelve tal cual: para lo que no es JSON, como un PDF. */
+type Manejador = Respuesta | ((pedido: Pedido) => Respuesta | Response)
 
 /**
  * API falsa: "GET /auth/yo" → respuesta. Lo que no está en el mapa falla el test, así
@@ -24,8 +25,9 @@ export function apiFalsa(mapa: Record<string, Manejador>) {
     const ruta = pedido.url.replace(API_URL, '').split('?')[0]
     const manejador = mapa[`${pedido.method} ${ruta}`]
     if (!manejador) throw new Error(`Pedido inesperado: ${pedido.method} ${ruta}`)
-    const { status = 200, cuerpo, headers = {} } =
-      typeof manejador === 'function' ? manejador(pedido) : manejador
+    const resultado = typeof manejador === 'function' ? manejador(pedido) : manejador
+    if (resultado instanceof Response) return resultado
+    const { status = 200, cuerpo, headers = {} } = resultado
     const conCuerpo = cuerpo !== undefined && status !== 204
     return new Response(conCuerpo ? JSON.stringify(cuerpo) : null, {
       status,

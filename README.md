@@ -63,7 +63,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST /vehiculos/carga-rapida` | todos | Texto libre → borrador de vehículo con lo que falta completar (no se guarda solo) |
 | `POST /vehiculos/{id}/descripcion` | todos | Borrador del texto de venta con Claude Haiku (no se guarda solo) |
 | `GET/POST/PATCH /clientes` | todos | Clientes; el vendedor solo ve y edita los suyos. Búsqueda por nombre, DNI o teléfono. Solo el dueño los pasa a otro vendedor (`usuario_id`) |
-| `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes. Con seña descontada, forma de pago opcional y cotización del dólar |
+| `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes. Con seña descontada, forma de pago opcional y cotización del dólar. Filtro por estado (`?estado=vencido` incluye los vigentes cuya fecha pasó). Cada uno trae el nombre del cliente y del vehículo y su `link` online |
 | `POST /presupuestos/{id}/aceptar` · `POST /presupuestos/{id}/rechazar` | todos | Respuesta del cliente (solo presupuestos vigentes) |
 | `GET /presupuestos/{id}/pdf` | todos | PDF para mandarle al cliente, con número correlativo, foto, forma de pago y QR al link online. Se arma en cada descarga |
 | `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas |
@@ -188,6 +188,6 @@ Estructura de `frontend/src/`:
 - `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo; `vehiculos.ts`: stock).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
 
 Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).

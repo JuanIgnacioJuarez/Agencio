@@ -459,7 +459,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar */
+        /**
+         * Listar
+         * @description Vencido no se guarda: es un vigente cuya fecha pasó. El filtro lo respeta.
+         */
         get: operations["listar_presupuestos_get"];
         put?: never;
         /** Crear */
@@ -1919,6 +1922,12 @@ export interface components {
             pagos: components["schemas"]["PagoSalida"][];
             /** Saldo */
             saldo: string;
+            /** Cliente Nombre */
+            cliente_nombre: string;
+            /** Vehiculo Nombre */
+            vehiculo_nombre: string;
+            /** Link */
+            link: string;
         };
         /** RespuestaAsistente */
         RespuestaAsistente: {
@@ -3818,6 +3827,7 @@ export interface operations {
             query?: {
                 vehiculo_id?: string | null;
                 cliente_id?: string | null;
+                estado?: components["schemas"]["EstadoPresupuesto"] | null;
                 limite?: number;
                 desde?: number;
             };

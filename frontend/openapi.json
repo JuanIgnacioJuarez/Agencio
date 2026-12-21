@@ -1823,6 +1823,7 @@
           "presupuestos"
         ],
         "summary": "Listar",
+        "description": "Vencido no se guarda: es un vigente cuya fecha pasó. El filtro lo respeta.",
         "operationId": "listar_presupuestos_get",
         "security": [
           {
@@ -1862,6 +1863,22 @@
                 }
               ],
               "title": "Cliente Id"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EstadoPresupuesto"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
             }
           },
           {
@@ -6744,6 +6761,18 @@
           "saldo": {
             "type": "string",
             "title": "Saldo"
+          },
+          "cliente_nombre": {
+            "type": "string",
+            "title": "Cliente Nombre"
+          },
+          "vehiculo_nombre": {
+            "type": "string",
+            "title": "Vehiculo Nombre"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
           }
         },
         "type": "object",
@@ -6764,7 +6793,10 @@
           "token_publico",
           "creado_en",
           "cotizacion_usd",
-          "saldo"
+          "saldo",
+          "cliente_nombre",
+          "vehiculo_nombre",
+          "link"
         ],
         "title": "PresupuestoSalida"
       },

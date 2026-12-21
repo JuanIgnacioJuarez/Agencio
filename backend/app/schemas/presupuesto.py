@@ -86,3 +86,8 @@ class PresupuestoSalida(BaseModel):
     pagos: list[PagoSalida] = []
     # Lo que falta pagar: el precio menos la seña (convertida a la moneda del precio).
     saldo: Decimal
+    # Para mostrarlo en una lista sin pedir cada cliente y cada vehículo aparte.
+    cliente_nombre: str
+    vehiculo_nombre: str  # "Volkswagen Gol Trend 2015"
+    # El presupuesto online para mandarle al cliente (el mismo que figura en el PDF).
+    link: str

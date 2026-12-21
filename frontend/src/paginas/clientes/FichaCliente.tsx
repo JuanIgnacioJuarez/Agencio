@@ -52,6 +52,12 @@ export function FichaCliente() {
               Llamar
             </a>
           )}
+          <Link
+            to={`/panel/presupuestos/nuevo?cliente=${c.id}`}
+            className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-xs hover:bg-white"
+          >
+            Presupuestar
+          </Link>
           {c.email && (
             <a href={`mailto:${c.email}`} className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-xs hover:bg-white">
               Email
