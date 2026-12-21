@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.api.clientes import obtener_cliente
 from app.api.deps import DB, Dueno
+from app.api.nombres import nombre_cliente, nombre_vehiculo, precargar
 from app.api.notificaciones import resolver_aviso
 from app.api.vehiculos import obtener_vehiculo
 from app.core.dinero import CENTAVO, FaltaCotizacion, convertir
@@ -127,7 +128,17 @@ def calcular_liquidacion(
 
 
 def salida(db: Session, consignacion: Consignacion) -> ConsignacionSalida:
-    resultado = ConsignacionSalida.model_validate(consignacion)
+    resultado = ConsignacionSalida.model_validate(
+        {
+            **{
+                c: getattr(consignacion, c)
+                for c in ConsignacionSalida.model_fields
+                if hasattr(consignacion, c)
+            },
+            "consignante_nombre": nombre_cliente(db, consignacion.consignante_id),
+            "vehiculo_nombre": nombre_vehiculo(db, consignacion.vehiculo_id),
+        }
+    )
     if consignacion.estado == EstadoConsignacion.VENDIDA and not consignacion.liquidado:
         try:
             resultado.a_liquidar, resultado.moneda_a_liquidar = calcular_liquidacion(
@@ -136,6 +147,7 @@ def salida(db: Session, consignacion: Consignacion) -> ConsignacionSalida:
         except LiquidacionPendiente as motivo:
             resultado.liquidacion_pendiente = str(motivo)
         except FaltaCotizacion:
+            resultado.falta_cotizacion = True
             resultado.liquidacion_pendiente = (
                 "Hay montos en pesos y en dólares: cargá la cotización al liquidar"
             )
@@ -175,7 +187,9 @@ def listar(
         if valor is not None:
             consulta = consulta.where(columna == valor)
     consulta = consulta.order_by(Consignacion.creado_en.desc(), Consignacion.id)
-    return [salida(db, c) for c in db.scalars(consulta.offset(desde).limit(limite))]
+    consignaciones = list(db.scalars(consulta.offset(desde).limit(limite)))
+    precargar(db, consignaciones, cliente="consignante_id", usuario=None)
+    return [salida(db, c) for c in consignaciones]
 
 
 @router.get("/{consignacion_id}", response_model=ConsignacionSalida)

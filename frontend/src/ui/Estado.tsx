@@ -1,7 +1,7 @@
-import type { EstadoPresupuesto, EstadoSena, EstadoVehiculo, EstadoVenta } from '../api/tipos'
+import type { EstadoConsignacion, EstadoPresupuesto, EstadoSena, EstadoVehiculo, EstadoVenta } from '../api/tipos'
 import { etiqueta } from './formato'
 
-type Todos = EstadoVehiculo | EstadoPresupuesto | EstadoSena | EstadoVenta | 'vencida'
+type Todos = EstadoVehiculo | EstadoPresupuesto | EstadoSena | EstadoVenta | EstadoConsignacion | 'vencida' | 'a_liquidar' | 'liquidada'
 
 const ESTILOS: Record<Todos, string> = {
   disponible: 'bg-tinta text-white',
@@ -19,6 +19,10 @@ const ESTILOS: Record<Todos, string> = {
   vencida: 'border-2 border-dashed border-error text-error',
   confirmada: 'bg-tinta text-white',
   anulada: 'bg-fondo text-apagado line-through',
+  vendida: 'bg-linea text-tinta',
+  retirada: 'bg-fondo text-apagado',
+  a_liquidar: 'border-2 border-tinta text-tinta',
+  liquidada: 'bg-linea text-tinta',
 }
 
 /** El estado de un vehículo o un presupuesto, como una etiqueta que se distingue también sin color. */

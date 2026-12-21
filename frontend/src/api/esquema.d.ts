@@ -194,6 +194,8 @@ export interface paths {
         /**
          * Listar
          * @description Stock de la agencia. Sin filtro de estado no incluye los archivados (retirados).
+         *
+         *     `sin_acuerdo`: los consignados que todavía no tienen acuerdo de consignación.
          */
         get: operations["listar_vehiculos_get"];
         put?: never;
@@ -1429,11 +1431,20 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /** Consignante Nombre */
+            consignante_nombre: string;
+            /** Vehiculo Nombre */
+            vehiculo_nombre: string;
             /** A Liquidar */
             a_liquidar?: string | null;
             moneda_a_liquidar?: components["schemas"]["Moneda"] | null;
             /** Liquidacion Pendiente */
             liquidacion_pendiente?: string | null;
+            /**
+             * Falta Cotizacion
+             * @default false
+             */
+            falta_cotizacion: boolean;
         };
         /** ContactoAgencia */
         ContactoAgencia: {
@@ -3164,6 +3175,8 @@ export interface operations {
                 tipo_vehiculo?: components["schemas"]["TipoVehiculo"] | null;
                 marca?: string | null;
                 buscar?: string | null;
+                origen?: components["schemas"]["Origen"] | null;
+                sin_acuerdo?: boolean;
                 limite?: number;
                 desde?: number;
             };

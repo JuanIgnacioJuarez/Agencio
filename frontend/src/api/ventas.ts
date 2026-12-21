@@ -8,11 +8,12 @@ export const POR_PAGINA = 30
 /**
  * Una seña o una venta cambia el estado del vehículo, cierra presupuestos y puede dar de
  * alta la permuta: se recarga todo lo que se ve de eso, también el historial del cliente.
+ * Vender o anular un consignado cambia también su consignación.
  */
 function useAlGuardar() {
   const queryClient = useQueryClient()
   return () => {
-    for (const clave of ['senas', 'ventas', 'vehiculos', 'presupuestos', 'notificaciones']) {
+    for (const clave of ['senas', 'ventas', 'vehiculos', 'presupuestos', 'notificaciones', 'consignaciones']) {
       void queryClient.invalidateQueries({ queryKey: [clave] })
     }
   }

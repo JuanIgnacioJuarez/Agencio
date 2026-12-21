@@ -95,6 +95,27 @@ def test_alta_del_acuerdo(acuerdo, consignado, consignante):
         consignado["id"],
         consignante["id"],
     )
+    assert acuerdo["consignante_nombre"] == "Marta Pérez"
+    assert acuerdo["vehiculo_nombre"] == "Toyota Corolla 2019"
+
+
+def test_la_lista_trae_los_nombres_y_el_stock_los_que_no_tienen_acuerdo(
+    cliente, cuenta_a, consignado, consignante
+):
+    otro = alta_vehiculo(cliente, cuenta_a, origen="consignacion", precio="5000")
+    alta_vehiculo(cliente, cuenta_a)  # propio: no necesita acuerdo
+    consignar(cliente, cuenta_a.headers, consignado["id"], consignante["id"])
+
+    lista = cliente.get("/consignaciones", headers=cuenta_a.headers).json()
+    assert [c["consignante_nombre"] for c in lista] == ["Marta Pérez"]
+    sin_acuerdo = cliente.get(
+        "/vehiculos", headers=cuenta_a.headers, params={"sin_acuerdo": True}
+    ).json()
+    assert [v["id"] for v in sin_acuerdo] == [otro["id"]]
+    consignados = cliente.get(
+        "/vehiculos", headers=cuenta_a.headers, params={"origen": "consignacion"}
+    ).json()
+    assert {v["id"] for v in consignados} == {otro["id"], consignado["id"]}
 
 
 @pytest.mark.parametrize(
@@ -228,6 +249,7 @@ def test_acuerdo_en_pesos_pide_cotizacion_al_liquidar(
     datos = ver(cliente, cuenta_a.headers, c["id"])
     assert datos["a_liquidar"] is None
     assert "cotización" in datos["liquidacion_pendiente"]
+    assert datos["falta_cotizacion"] is True
     url = f"/consignaciones/{c['id']}/liquidar"
     assert cliente.post(url, headers=cuenta_a.headers, json={}).status_code == 422
 

@@ -72,6 +72,9 @@ const ETIQUETAS: Record<string, string> = {
   en_preparacion: 'En preparación',
   retirado: 'Archivado',
   consignacion: 'Consignación',
+  a_liquidar: 'A liquidar',
+  monto_fijo: 'Monto fijo',
+  precio_pactado: 'Precio pactado',
 }
 
 /** El valor de un enum de la API ("en_preparacion") como se lee ("En preparación"). */

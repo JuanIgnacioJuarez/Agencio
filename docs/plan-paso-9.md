@@ -90,7 +90,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
   - anular (dueño), con confirmación;
   - destino de la permuta en la venta de un consignado (dueño).
 
-### 9.7 Consignaciones (dueño)
+### 9.7 Consignaciones (dueño) (hecha)
 - Lista con la deuda con cada consignante.
 - Alta del acuerdo: porcentaje, monto fijo o precio pactado.
 - Ficha con lo que hay que liquidar, calculado por el backend, y el historial de cambios.

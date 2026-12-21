@@ -11,6 +11,9 @@ import { Clientes } from '../paginas/clientes/Clientes'
 import { EditarCliente } from '../paginas/clientes/EditarCliente'
 import { FichaCliente } from '../paginas/clientes/FichaCliente'
 import { NuevoCliente } from '../paginas/clientes/NuevoCliente'
+import { Consignaciones } from '../paginas/consignaciones/Consignaciones'
+import { FichaConsignacion } from '../paginas/consignaciones/FichaConsignacion'
+import { NuevaConsignacion } from '../paginas/consignaciones/NuevaConsignacion'
 import { FichaPresupuesto } from '../paginas/presupuestos/FichaPresupuesto'
 import { NuevoPresupuesto } from '../paginas/presupuestos/NuevoPresupuesto'
 import { Presupuestos } from '../paginas/presupuestos/Presupuestos'
@@ -75,7 +78,9 @@ export const rutas: RouteObject[] = [
                   { path: 'agencia', element: <DatosAgencia /> },
                   { path: 'sucursales', element: <Sucursales /> },
                   { path: 'equipo', element: <Equipo /> },
-                  { path: 'consignaciones', element: <Proximamente titulo="Consignaciones" /> },
+                  { path: 'consignaciones', element: <Consignaciones /> },
+                  { path: 'consignaciones/nueva', element: <NuevaConsignacion /> },
+                  { path: 'consignaciones/:id', element: <FichaConsignacion /> },
                   { path: 'metricas', element: <Proximamente titulo="Métricas" /> },
                   { path: 'uso-ia', element: <Proximamente titulo="Uso de IA" /> },
                 ],

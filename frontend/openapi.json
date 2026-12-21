@@ -564,7 +564,7 @@
           "vehículos"
         ],
         "summary": "Listar",
-        "description": "Stock de la agencia. Sin filtro de estado no incluye los archivados (retirados).",
+        "description": "Stock de la agencia. Sin filtro de estado no incluye los archivados (retirados).\n\n`sin_acuerdo`: los consignados que todavía no tienen acuerdo de consignación.",
         "operationId": "listar_vehiculos_get",
         "security": [
           {
@@ -653,6 +653,32 @@
                 }
               ],
               "title": "Buscar"
+            }
+          },
+          {
+            "name": "origen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Origen"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origen"
+            }
+          },
+          {
+            "name": "sin_acuerdo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Sin Acuerdo"
             }
           },
           {
@@ -5446,6 +5472,14 @@
             "format": "date-time",
             "title": "Creado En"
           },
+          "consignante_nombre": {
+            "type": "string",
+            "title": "Consignante Nombre"
+          },
+          "vehiculo_nombre": {
+            "type": "string",
+            "title": "Vehiculo Nombre"
+          },
           "a_liquidar": {
             "anyOf": [
               {
@@ -5477,6 +5511,11 @@
               }
             ],
             "title": "Liquidacion Pendiente"
+          },
+          "falta_cotizacion": {
+            "type": "boolean",
+            "title": "Falta Cotizacion",
+            "default": false
           }
         },
         "type": "object",
@@ -5493,7 +5532,9 @@
           "fecha_liquidacion",
           "monto_liquidado",
           "moneda_liquidacion",
-          "creado_en"
+          "creado_en",
+          "consignante_nombre",
+          "vehiculo_nombre"
         ],
         "title": "ConsignacionSalida"
       },

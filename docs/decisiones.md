@@ -357,6 +357,17 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **El dueño elige quién vendió** (cuenta para sus métricas); el vendedor no ve esa opción. La fecha va de hoy a 60 días atrás, como la API.
 - **La ganancia solo para el dueño, con el motivo si no se puede calcular** (falta el costo o la cotización). Anular explica qué pasa: el vehículo vuelve al stock (señado, si tenía seña) y las permutas que entraron se archivan.
 
+## Pantallas del panel, parte 9.7: consignaciones
+
+- **Las consignaciones traen el nombre del consignante y del vehículo**, cargados con el mismo `precargar` de señas y ventas (ahora acepta otro nombre de campo para el cliente y ninguno para el usuario).
+- **Primero, lo que falta:** arriba de la lista, los consignados sin acuerdo (no se pueden vender), con "Cargar acuerdo". La API los da con `GET /vehiculos?sin_acuerdo=true`. La ficha del vehículo, para el dueño, muestra el mismo aviso o de quién es y el acuerdo.
+- **"Le debés a":** la deuda con cada consignante, sumada por moneda, con las vendidas sin liquidar (una sola consulta, hasta 100). Las que no se pueden calcular todavía (falta decidir una permuta o la cotización) se cuentan aparte: no se inventa un monto.
+- **Los filtros son lo que el dueño necesita ver**, no los estados de la base: vigentes, a liquidar, liquidadas, retiradas y todas. "A liquidar" y "Liquidada" se muestran como estados aunque en la base son vendida con `liquidado` falso o verdadero.
+- **Al cargar o cambiar el acuerdo se ve cuánto le queda al consignante** al precio publicado. Es una guía calculada en el navegador (en centavos enteros); con monedas distintas no se muestra. Lo que vale es la cuenta de la API con la venta.
+- **La liquidación la calcula la API**; la pantalla la muestra y el dueño confirma que la pagó. Si faltan pesos por dólar, la API lo dice con `falta_cotizacion` (no hace falta leer el mensaje) y la pantalla pide la cotización antes de confirmar.
+- **Cambiar el acuerdo pide el acuerdo completo y un motivo opcional**; el anterior queda en el historial con quién lo cambió. **Retirar sin vender pide confirmar** y explica que sale del stock y que se cierran los presupuestos vigentes.
+- **Vender o anular un consignado recarga las consignaciones**: cambia su estado y lo que hay para liquidar.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

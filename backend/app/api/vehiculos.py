@@ -155,10 +155,15 @@ def listar(
     tipo_vehiculo: TipoVehiculo | None = None,
     marca: Annotated[str | None, Query(max_length=60)] = None,
     buscar: Annotated[str | None, Query(max_length=80)] = None,
+    origen: Origen | None = None,
+    sin_acuerdo: bool = False,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desde: Annotated[int, Query(ge=0)] = 0,
 ):
-    """Stock de la agencia. Sin filtro de estado no incluye los archivados (retirados)."""
+    """Stock de la agencia. Sin filtro de estado no incluye los archivados (retirados).
+
+    `sin_acuerdo`: los consignados que todavía no tienen acuerdo de consignación.
+    """
     consulta = select(Vehiculo)
     if estado is None:
         consulta = consulta.where(Vehiculo.estado != EstadoVehiculo.RETIRADO)
@@ -170,6 +175,13 @@ def listar(
         consulta = consulta.where(Vehiculo.tipo_vehiculo == tipo_vehiculo)
     if marca:
         consulta = consulta.where(contiene(Vehiculo.marca, marca))
+    if origen is not None:
+        consulta = consulta.where(Vehiculo.origen == origen)
+    if sin_acuerdo:
+        consulta = consulta.where(
+            Vehiculo.origen == Origen.CONSIGNACION,
+            ~exists().where(Consignacion.vehiculo_id == Vehiculo.id),
+        )
     if buscar and buscar.strip():
         consulta = consulta.where(filtro_de_busqueda(buscar))
     consulta = consulta.order_by(Vehiculo.creado_en.desc(), Vehiculo.id).offset(desde).limit(limite)

@@ -51,7 +51,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `POST/PATCH /sucursales` · `GET/POST/PATCH /usuarios` | dueño | Sucursales y vendedores (se desactivan, no se borran) |
 | `GET /agencia` · `PATCH /agencia` | todos · dueño | Datos de la agencia (nombre, email, teléfono, WhatsApp); el slug no se cambia |
 | `PUT/DELETE /agencia/logo` | dueño | Logo de la agencia (PNG con transparencia, hasta 600 px): va en el panel público y en el PDF |
-| `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo. La lista busca por marca, modelo, versión, patente o año (`?buscar=`) y trae la foto de portada |
+| `GET/POST/PATCH /vehiculos` | todos | Stock; el vendedor no ve ni carga el costo. La lista busca por marca, modelo, versión, patente o año (`?buscar=`), filtra por origen y por consignados sin acuerdo (`?sin_acuerdo=true`) y trae la foto de portada |
 | `DELETE /vehiculos/{id}` | dueño | Archiva (pasa a retirado) |
 | `DELETE /vehiculos/{id}/definitivo` | dueño | Borra el vehículo con sus fotos e historial, si no tiene señas, presupuestos ni ventas |
 | `POST/GET /vehiculos/{id}/traslados` | todos | Traslado a otra sucursal · historial de traslados |
@@ -71,7 +71,7 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia. Cada una trae el nombre del cliente, del vehículo y de quien vendió |
 | `POST /ventas/{id}/anular` | dueño | Anula la venta: el vehículo vuelve al stock y la permuta se archiva |
 | `POST /ventas/{id}/permutas/{pago}` | dueño | Destino de una permuta pendiente en la venta de un consignado (agencia o consignante) |
-| `GET/POST /consignaciones` · `GET/PATCH /consignaciones/{id}` | dueño | Acuerdos de consignación (porcentaje, monto fijo o precio pactado); con lo que hay que liquidar |
+| `GET/POST /consignaciones` · `GET/PATCH /consignaciones/{id}` | dueño | Acuerdos de consignación (porcentaje, monto fijo o precio pactado); con el nombre del consignante y del vehículo, y lo que hay que liquidar (o por qué todavía no se puede) |
 | `GET /consignaciones/{id}/cambios` | dueño | Historial de cambios del acuerdo |
 | `POST /consignaciones/{id}/liquidar` · `POST /consignaciones/{id}/retirar` | dueño | Liquidación al consignante (calculada) · retiro sin vender |
 | `GET /metricas` | dueño | Ganancia por mes, vendidos, días en stock, ventas por vendedor, capital invertido y deuda con consignantes (por moneda) |
@@ -188,6 +188,6 @@ Estructura de `frontend/src/`:
 - `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo; `vehiculos.ts`: stock).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`, `ventas/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`, `ventas/`, `consignaciones/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
 
 Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useCliente, useClientes, useCrearCliente } from '../../api/clientes'
 import type { EstadoVehiculo } from '../../api/tipos'
-import { PRESUPUESTABLE, useStock, useVehiculo } from '../../api/vehiculos'
+import { PRESUPUESTABLE, useStock, useVehiculo, type FiltrosStock } from '../../api/vehiculos'
 import { Aviso } from '../../ui/Aviso'
 import { Boton } from '../../ui/Boton'
 import { Buscador } from '../../ui/Buscador'
@@ -40,15 +40,18 @@ export function ElegirVehiculo({
   id,
   onElegir,
   estados = PRESUPUESTABLE,
+  filtros = {},
 }: {
   id: string | null
   onElegir: (id: string | null) => void
   /** Los que se ofrecen: para señar no va uno ya señado. */
   estados?: EstadoVehiculo[]
+  /** Lo que filtra la API: para consignar, los consignados sin acuerdo. */
+  filtros?: FiltrosStock
 }) {
   const elegido = useVehiculo(id ?? '', id !== null)
   const [buscar, setBuscar] = useState('')
-  const stock = useStock({ buscar: buscar || undefined }, id === null)
+  const stock = useStock({ ...filtros, buscar: buscar || undefined }, id === null)
 
   if (id) {
     if (elegido.isError) return <Aviso>{elegido.error.message}</Aviso>

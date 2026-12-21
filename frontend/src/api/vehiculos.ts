@@ -1,7 +1,7 @@
 /** Consultas y guardados del stock. */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './cliente'
-import type { CambioPrecio, CargaRapida, EstadoVehiculo, Foto, TipoVehiculo, Traslado, Vehiculo, VehiculoCrear, VehiculoEditar } from './tipos'
+import type { CambioPrecio, CargaRapida, EstadoVehiculo, Foto, Origen, TipoVehiculo, Traslado, Vehiculo, VehiculoCrear, VehiculoEditar } from './tipos'
 
 const CLAVE = ['vehiculos'] as const
 export const POR_PAGINA = 30
@@ -12,6 +12,9 @@ export type FiltrosStock = {
   estado?: EstadoVehiculo
   sucursal_id?: string
   tipo_vehiculo?: TipoVehiculo
+  origen?: Origen
+  /** Los consignados que todavía no tienen acuerdo. */
+  sin_acuerdo?: boolean
 }
 
 /** El stock de a páginas: "Cargar más" pide la siguiente. */

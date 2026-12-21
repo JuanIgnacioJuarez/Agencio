@@ -65,10 +65,14 @@ class ConsignacionSalida(BaseModel):
     monto_liquidado: Decimal | None
     moneda_liquidacion: Moneda | None
     creado_en: datetime
+    consignante_nombre: str
+    vehiculo_nombre: str
     # Vendida y sin liquidar: lo que le corresponde al consignante, o por qué no se sabe.
     a_liquidar: Decimal | None = None
     moneda_a_liquidar: Moneda | None = None
     liquidacion_pendiente: str | None = None
+    # Hay montos en pesos y en dólares y la venta no tiene cotización: se pide al liquidar.
+    falta_cotizacion: bool = False
 
 
 class CambioConsignacionSalida(BaseModel):

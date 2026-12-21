@@ -25,6 +25,8 @@ import { Estado } from '../../ui/Estado'
 import { etiqueta, fecha, km, plata } from '../../ui/formato'
 import { Titulo } from '../../ui/Titulo'
 import { useSenaVigente, useVentaDelVehiculo } from '../../api/ventas'
+import { useConsignacionDelVehiculo } from '../../api/consignaciones'
+import { estadoConsignacion, textoAcuerdo } from '../consignaciones/datosConsignacion'
 import { CerrarSena } from '../ventas/VentasYSenas'
 import { Descripcion } from './Descripcion'
 import { Galeria } from './Galeria'
@@ -56,6 +58,7 @@ export function Ficha() {
       </div>
 
       {esDueno && v.origen !== 'consignacion' && <Costo vehiculo={v} />}
+      {esDueno && v.origen === 'consignacion' && <ConsignacionDelVehiculo id={v.id} />}
 
       <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
         <Dato nombre="Año">{v.anio}</Dato>
@@ -304,6 +307,40 @@ function SenaDelVehiculo({ id }: { id: string }) {
       </p>
       <CerrarSena sena={s} />
     </section>
+  )
+}
+
+/** Solo el dueño: de quién es y el acuerdo, o el aviso de que falta (sin acuerdo no se vende). */
+function ConsignacionDelVehiculo({ id }: { id: string }) {
+  const consignacion = useConsignacionDelVehiculo(id)
+  if (consignacion.isPending) return null
+  if (consignacion.isError) return <Aviso>{consignacion.error.message}</Aviso>
+  const c = consignacion.data
+  if (!c) {
+    return (
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-l-4 border-error bg-white p-4">
+        <p className="text-sm">
+          <strong>Falta el acuerdo de consignación.</strong> Sin él no se puede vender.
+        </p>
+        <Link
+          to={`/panel/consignaciones/nueva?vehiculo=${id}`}
+          className="titulo inline-flex min-h-11 items-center bg-tinta px-4 text-xs text-white hover:bg-black"
+        >
+          Cargar acuerdo
+        </Link>
+      </div>
+    )
+  }
+  return (
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-l-4 border-tinta bg-white p-4 text-sm">
+      <p>
+        <span className="titulo text-[0.6rem] text-apagado">Consignación (solo lo ves vos) </span>
+        de <strong>{c.consignante_nombre}</strong> · {textoAcuerdo(c)} <Estado estado={estadoConsignacion(c)} />
+      </p>
+      <Link to={`/panel/consignaciones/${c.id}`} className="font-bold underline underline-offset-4">
+        Ver la consignación
+      </Link>
+    </div>
   )
 }
 
