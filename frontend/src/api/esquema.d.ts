@@ -2057,6 +2057,10 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /** Cliente Nombre */
+            cliente_nombre: string;
+            /** Vehiculo Nombre */
+            vehiculo_nombre: string;
         };
         /**
          * Stock
@@ -2655,6 +2659,12 @@ export interface components {
              * @default []
              */
             pagos: components["schemas"]["PagoVentaSalida"][];
+            /** Cliente Nombre */
+            cliente_nombre: string;
+            /** Vehiculo Nombre */
+            vehiculo_nombre: string;
+            /** Vendedor Nombre */
+            vendedor_nombre: string;
             /** Ganancia */
             ganancia?: string | null;
         };
@@ -2713,6 +2723,12 @@ export interface components {
              * @default []
              */
             pagos: components["schemas"]["PagoVentaSalida"][];
+            /** Cliente Nombre */
+            cliente_nombre: string;
+            /** Vehiculo Nombre */
+            vehiculo_nombre: string;
+            /** Vendedor Nombre */
+            vendedor_nombre: string;
         };
         /** VentasDelVendedor */
         VentasDelVendedor: {

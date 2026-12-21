@@ -114,6 +114,9 @@ class VentaVendedor(BaseModel):
     estado: EstadoVenta
     creado_en: datetime
     pagos: list[PagoVentaSalida] = []
+    cliente_nombre: str
+    vehiculo_nombre: str  # "Volkswagen Gol Trend 2015"
+    vendedor_nombre: str
 
 
 class VentaDueno(VentaVendedor):

@@ -84,7 +84,7 @@ describe('fotos', () => {
   })
 
   it('un vehículo vendido muestra las fotos pero no deja cambiarlas', async () => {
-    apiFalsa(ficha({ ...VEHICULO_DUENO, estado: 'vendido' }, [foto(1, true)]))
+    apiFalsa({ ...ficha({ ...VEHICULO_DUENO, estado: 'vendido' }, [foto(1, true)]), 'GET /ventas': { cuerpo: [] } })
     mostrar('/panel/stock/v1')
     expect(await screen.findByAltText('Foto de portada')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /fotos/i })).toBeNull()

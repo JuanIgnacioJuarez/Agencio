@@ -189,6 +189,22 @@ export function useGenerarDescripcion(id: string) {
 export const EDITABLE: EstadoVehiculo[] = ['disponible', 'en_preparacion']
 export const TRASLADABLE: EstadoVehiculo[] = [...EDITABLE, 'senado']
 export const ARCHIVABLE: EstadoVehiculo[] = [...EDITABLE]
+/** Se presupuesta y se vende también señado: la API revisa que sea el cliente que señó. */
+export const PRESUPUESTABLE: EstadoVehiculo[] = [...EDITABLE, 'senado']
+export const SENABLE: EstadoVehiculo[] = [...EDITABLE]
+
+export const COMBUSTIBLES = ['nafta', 'diesel', 'gnc', 'hibrido', 'electrico'] as const
+export const COLORES = ['blanco', 'negro', 'gris', 'plata', 'rojo', 'azul', 'verde', 'beige', 'marron', 'amarillo', 'naranja', 'bordo', 'otro'] as const
+/** Sugerencias para el campo marca: se puede escribir cualquier otra. */
+export const MARCAS = [
+  'Chevrolet', 'Citroën', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Nissan', 'Peugeot', 'Ram', 'Renault', 'Toyota', 'Volkswagen',
+  'Bajaj', 'Benelli', 'Corven', 'Gilera', 'Kawasaki', 'Motomel', 'Yamaha', 'Zanella',
+]
+export const MONEDAS = [
+  { valor: 'ARS', texto: 'Pesos' },
+  { valor: 'USD', texto: 'Dólares' },
+]
+export const ANIO_MAXIMO = new Date().getFullYear() + 1
 
 export const CARROCERIAS = {
   auto: ['sedan', 'hatchback', 'suv', 'camioneta', 'coupe', 'utilitario'],

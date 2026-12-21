@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { apiFalsa, conSesion, DUENO, mostrar, VEHICULO, VENDEDOR } from '../../test/utilidades'
+import { apiFalsa, conSesion, DUENO, mostrar, VENDEDOR } from '../../test/utilidades'
 
 const ANA = {
   id: 'c1',
@@ -106,13 +106,12 @@ describe('ficha', () => {
       'GET /ventas': { cuerpo: [] },
       'GET /senas': {
         cuerpo: [
-          { id: 's1', vehiculo_id: 'v1', cliente_id: 'c1', usuario_id: 'u2', monto: '500000.00', moneda: 'ARS', fecha: '2026-12-01', vencimiento_dias: 7, fecha_vencimiento: '2026-12-08', estado: 'vigente', vencida: true, creado_en: '2026-12-01T12:00:00Z' },
+          { id: 's1', vehiculo_id: 'v1', cliente_id: 'c1', usuario_id: 'u2', monto: '500000.00', moneda: 'ARS', fecha: '2026-12-01', vencimiento_dias: 7, fecha_vencimiento: '2026-12-08', estado: 'vigente', vencida: true, creado_en: '2026-12-01T12:00:00Z', cliente_nombre: 'Ana Pérez', vehiculo_nombre: 'Volkswagen Gol Trend 2015' },
         ],
       },
       'GET /presupuestos': {
-        cuerpo: [{ id: 'p1', numero: 7, vehiculo_id: 'v1', cliente_id: 'c1', precio: '8500000.00', moneda: 'ARS', fecha_emision: '2026-11-20', estado: 'vigente' }],
+        cuerpo: [{ id: 'p1', numero: 7, vehiculo_id: 'v1', cliente_id: 'c1', precio: '8500000.00', moneda: 'ARS', fecha_emision: '2026-11-20', estado: 'vigente', cliente_nombre: 'Ana Pérez', vehiculo_nombre: 'Volkswagen Gol Trend 2015' }],
       },
-      'GET /vehiculos/v1': { cuerpo: VEHICULO },
     })
     mostrar('/panel/clientes/c1')
     expect(await screen.findByRole('heading', { name: 'Ana Pérez' })).toBeInTheDocument()

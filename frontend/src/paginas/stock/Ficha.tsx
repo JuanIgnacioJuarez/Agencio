@@ -5,6 +5,7 @@ import type { Sucursal, Vehiculo } from '../../api/tipos'
 import {
   ARCHIVABLE,
   EDITABLE,
+  SENABLE,
   TRASLADABLE,
   useArchivar,
   useBorrarDefinitivo,
@@ -23,6 +24,8 @@ import { Confirmar } from '../../ui/Confirmar'
 import { Estado } from '../../ui/Estado'
 import { etiqueta, fecha, km, plata } from '../../ui/formato'
 import { Titulo } from '../../ui/Titulo'
+import { useSenaVigente, useVentaDelVehiculo } from '../../api/ventas'
+import { CerrarSena } from '../ventas/VentasYSenas'
 import { Descripcion } from './Descripcion'
 import { Galeria } from './Galeria'
 
@@ -71,6 +74,8 @@ export function Ficha() {
 
       <Descripcion vehiculo={v} editable={EDITABLE.includes(v.estado)} />
 
+      {v.estado === 'senado' && <SenaDelVehiculo id={v.id} />}
+      {v.estado === 'vendido' && <VentaDelVehiculo id={v.id} />}
       <Acciones vehiculo={v} sucursales={sucursales.data ?? []} esDueno={esDueno} />
       <Historial id={v.id} nombreSucursal={nombreSucursal} />
     </>
@@ -132,6 +137,22 @@ function Acciones({ vehiculo: v, sucursales, esDueno }: { vehiculo: Vehiculo; su
             className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-sm hover:bg-white"
           >
             Presupuestar
+          </Link>
+        )}
+        {SENABLE.includes(v.estado) && (
+          <Link
+            to={`/panel/ventas/senas/nueva?vehiculo=${v.id}`}
+            className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-sm hover:bg-white"
+          >
+            Señar
+          </Link>
+        )}
+        {SENABLE.includes(v.estado) && (
+          <Link
+            to={`/panel/ventas/nueva?vehiculo=${v.id}`}
+            className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-sm hover:bg-white"
+          >
+            Vender
           </Link>
         )}
         {puedeTrasladar && !trasladando && (
@@ -258,5 +279,44 @@ function Historial({ id, nombreSucursal }: { id: string; nombreSucursal: Map<str
         </section>
       )}
     </div>
+  )
+}
+
+/** Señado: quién señó, cuánto y hasta cuándo, con lo que se puede hacer con la seña. */
+function SenaDelVehiculo({ id }: { id: string }) {
+  const sena = useSenaVigente(id)
+  if (!sena.data) {
+    // El vendedor no ve las señas de otros: solo se entera de que está señado.
+    return sena.isSuccess ? <p className="mb-6 text-sm text-apagado">Lo señó un cliente de otro vendedor.</p> : null
+  }
+  const s = sena.data
+  return (
+    <section className="mb-6 border-l-4 border-tinta bg-white p-4">
+      <h2 className="titulo mb-2 text-xs">Seña vigente</h2>
+      <p>
+        <Link to={`/panel/clientes/${s.cliente_id}`} className="font-bold underline underline-offset-4">
+          {s.cliente_nombre}
+        </Link>{' '}
+        dejó {plata(s.monto, s.moneda)} el {fecha(s.fecha)}.
+      </p>
+      <p className={`text-sm ${s.vencida ? 'font-bold text-error' : 'text-apagado'}`}>
+        {s.vencida ? `Venció el ${fecha(s.fecha_vencimiento)}.` : `Vence el ${fecha(s.fecha_vencimiento)}.`}
+      </p>
+      <CerrarSena sena={s} />
+    </section>
+  )
+}
+
+function VentaDelVehiculo({ id }: { id: string }) {
+  const venta = useVentaDelVehiculo(id)
+  if (!venta.data) return null
+  const v = venta.data
+  return (
+    <p className="mb-6 border-l-4 border-tinta bg-white p-4">
+      Vendido a {v.cliente_nombre} el {fecha(v.fecha)} por {plata(v.precio_final, v.moneda)}.{' '}
+      <Link to={`/panel/ventas/${v.id}`} className="font-bold underline underline-offset-4">
+        Ver la venta
+      </Link>
+    </p>
   )
 }

@@ -36,3 +36,5 @@ class SenaSalida(BaseModel):
     # todavía): el dueño o el vendedor la cierran como devuelta o perdida.
     vencida: bool = False
     creado_en: datetime
+    cliente_nombre: str
+    vehiculo_nombre: str  # "Volkswagen Gol Trend 2015"

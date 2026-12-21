@@ -65,6 +65,27 @@ export function FichaPresupuesto() {
         </section>
       )}
 
+      {(p.estado === 'vigente' || p.estado === 'aceptado') && (
+        <section className="mb-8">
+          <h2 className="titulo mb-2 border-b border-tinta pb-1 text-xs">Cerrar el negocio</h2>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to={`/panel/ventas/nueva?vehiculo=${p.vehiculo_id}&cliente=${p.cliente_id}&presupuesto=${p.id}`}
+              className="titulo inline-flex min-h-12 items-center bg-tinta px-5 text-sm text-white hover:bg-black"
+            >
+              Vender
+            </Link>
+            {!p.sena && (
+              <Link
+                to={`/panel/ventas/senas/nueva?vehiculo=${p.vehiculo_id}&cliente=${p.cliente_id}`}
+                className="titulo inline-flex min-h-12 items-center border-2 border-tinta px-5 text-sm hover:bg-white"
+              >
+                Registrar seña
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
       {p.estado === 'vigente' && <Responder presupuesto={p} />}
       {p.estado === 'vencido' && (
         <Aviso tipo="info">

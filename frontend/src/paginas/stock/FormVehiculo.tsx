@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch, type FieldNamesMarkedBoolean } from 'react-hook-form'
 import { useSucursales } from '../../api/agencia'
 import type { TipoVehiculo, Vehiculo } from '../../api/tipos'
-import { CARROCERIAS } from '../../api/vehiculos'
+import { ANIO_MAXIMO, CARROCERIAS, COLORES, COMBUSTIBLES, MARCAS, MONEDAS } from '../../api/vehiculos'
 import { useUsuario } from '../../sesion/sesion'
 import { Aviso } from '../../ui/Aviso'
 import { Bloque } from '../../ui/Bloque'
@@ -12,17 +12,6 @@ import { etiqueta, leerMonto } from '../../ui/formato'
 import { erroresEnCampos } from '../../ui/formulario'
 import { entero, esEntero, valoresIniciales, type Datos } from './datosVehiculo'
 
-const COMBUSTIBLES = ['nafta', 'diesel', 'gnc', 'hibrido', 'electrico']
-const COLORES = ['blanco', 'negro', 'gris', 'plata', 'rojo', 'azul', 'verde', 'beige', 'marron', 'amarillo', 'naranja', 'bordo', 'otro']
-const MARCAS = [
-  'Chevrolet', 'Citroën', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Nissan', 'Peugeot', 'Ram', 'Renault', 'Toyota', 'Volkswagen',
-  'Bajaj', 'Benelli', 'Corven', 'Gilera', 'Kawasaki', 'Motomel', 'Yamaha', 'Zanella',
-]
-const MONEDAS = [
-  { valor: 'ARS', texto: 'Pesos' },
-  { valor: 'USD', texto: 'Dólares' },
-]
-const ANIO_MAXIMO = new Date().getFullYear() + 1
 
 type Props = {
   vehiculo?: Vehiculo

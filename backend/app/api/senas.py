@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.api.clientes import obtener_cliente
 from app.api.deps import DB, UsuarioActual
+from app.api.nombres import nombre_cliente, nombre_vehiculo, precargar
 from app.core.fechas import hoy
 from app.models import Presupuesto, Sena, Usuario, Vehiculo
 from app.models.enums import EstadoPresupuesto, EstadoSena, EstadoVehiculo, Rol
@@ -40,8 +41,14 @@ def visibles(usuario: Usuario) -> Select[tuple[Sena]]:
     return consulta
 
 
-def salida(sena: Sena, dia: date | None = None) -> SenaSalida:
-    resultado = SenaSalida.model_validate(sena)
+def salida(db: Session, sena: Sena, dia: date | None = None) -> SenaSalida:
+    resultado = SenaSalida.model_validate(
+        {
+            **{c: getattr(sena, c) for c in SenaSalida.model_fields if hasattr(sena, c)},
+            "cliente_nombre": nombre_cliente(db, sena.cliente_id),
+            "vehiculo_nombre": nombre_vehiculo(db, sena.vehiculo_id),
+        }
+    )
     resultado.vencida = sena.estado == EstadoSena.VIGENTE and sena.fecha_vencimiento < (
         dia or hoy()
     )
@@ -80,12 +87,14 @@ def listar(
     if estado is not None:
         consulta = consulta.where(Sena.estado == estado)
     consulta = consulta.order_by(Sena.creado_en.desc(), Sena.id).offset(desde).limit(limite)
-    return [salida(s) for s in db.scalars(consulta)]
+    senas = list(db.scalars(consulta))
+    precargar(db, senas)
+    return [salida(db, s) for s in senas]
 
 
 @router.get("/{sena_id}", response_model=SenaSalida)
 def ver(sena_id: uuid.UUID, db: DB, usuario: UsuarioActual):
-    return salida(_obtener(db, usuario, sena_id))
+    return salida(db, _obtener(db, usuario, sena_id))
 
 
 @router.post("", response_model=SenaSalida, status_code=status.HTTP_201_CREATED)
@@ -120,7 +129,7 @@ def crear(datos: SenaCrear, db: DB, usuario: UsuarioActual) -> SenaSalida:
             status.HTTP_409_CONFLICT, "El vehículo ya tiene una seña vigente"
         ) from error
     db.refresh(sena)  # trae la fecha de vencimiento que calcula la base
-    return salida(sena)
+    return salida(db, sena)
 
 
 def _cerrar(db: Session, usuario: Usuario, sena_id: uuid.UUID, estado: EstadoSena) -> SenaSalida:
@@ -140,7 +149,7 @@ def _cerrar(db: Session, usuario: Usuario, sena_id: uuid.UUID, estado: EstadoSen
         .values(estado=EstadoPresupuesto.RECHAZADO)
     )
     db.commit()
-    return salida(sena)
+    return salida(db, sena)
 
 
 @router.post("/{sena_id}/devolver", response_model=SenaSalida)

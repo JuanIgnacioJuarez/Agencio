@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.api.clientes import obtener_cliente
 from app.api.consignaciones import comision, consignacion_del_vehiculo
 from app.api.deps import DB, Dueno, UsuarioActual
+from app.api.nombres import nombre_cliente, nombre_usuario, nombre_vehiculo, precargar
 from app.api.notificaciones import avisar_permuta_pendiente, resolver_aviso
 from app.api.presupuestos import esta_vencido, obtener_presupuesto
 from app.api.senas import sena_vigente
@@ -99,10 +100,16 @@ def salida(db: Session, usuario: Usuario, venta: Venta) -> VentaDueno | VentaVen
     pagos = db.scalars(
         select(PagoVenta).where(PagoVenta.venta_id == venta.id).order_by(PagoVenta.orden)
     )
+    calculados = {"pagos", "cliente_nombre", "vehiculo_nombre", "vendedor_nombre"}
     datos = {
-        campo: getattr(venta, campo) for campo in VentaVendedor.model_fields if campo != "pagos"
+        campo: getattr(venta, campo)
+        for campo in VentaVendedor.model_fields
+        if campo not in calculados
     }
     datos["pagos"] = [PagoVentaSalida.model_validate(p) for p in pagos]
+    datos["cliente_nombre"] = nombre_cliente(db, venta.cliente_id)
+    datos["vehiculo_nombre"] = nombre_vehiculo(db, venta.vehiculo_id)
+    datos["vendedor_nombre"] = nombre_usuario(db, venta.usuario_id)
     if usuario.rol != Rol.DUENO:
         return VentaVendedor(**datos)
     vehiculo = db.get(Vehiculo, venta.vehiculo_id)
@@ -153,7 +160,9 @@ def listar(
     if fecha_hasta is not None:
         consulta = consulta.where(Venta.fecha <= fecha_hasta)
     consulta = consulta.order_by(Venta.fecha.desc(), Venta.creado_en.desc(), Venta.id)
-    return [salida(db, usuario, v) for v in db.scalars(consulta.offset(desde).limit(limite))]
+    ventas = list(db.scalars(consulta.offset(desde).limit(limite)))
+    precargar(db, ventas)
+    return [salida(db, usuario, v) for v in ventas]
 
 
 @router.get("/{venta_id}", response_model=VentaDueno | VentaVendedor)

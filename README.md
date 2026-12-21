@@ -66,9 +66,9 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET/POST /presupuestos` | todos | Presupuestos; el vendedor solo los suyos y solo a sus clientes. Con seña descontada, forma de pago opcional y cotización del dólar. Filtro por estado (`?estado=vencido` incluye los vigentes cuya fecha pasó). Cada uno trae el nombre del cliente y del vehículo y su `link` online |
 | `POST /presupuestos/{id}/aceptar` · `POST /presupuestos/{id}/rechazar` | todos | Respuesta del cliente (solo presupuestos vigentes) |
 | `GET /presupuestos/{id}/pdf` | todos | PDF para mandarle al cliente, con número correlativo, foto, forma de pago y QR al link online. Se arma en cada descarga |
-| `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas |
+| `GET/POST /senas` · `GET /senas/{id}` | todos | Señas; registrar una pasa el vehículo a señado. El vendedor solo las suyas. Cada una trae el nombre del cliente y del vehículo |
 | `POST /senas/{id}/devolver` · `POST /senas/{id}/perder` | todos | Cierra la seña y el vehículo vuelve a disponible |
-| `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia |
+| `GET/POST /ventas` · `GET /ventas/{id}` | todos | Ventas con pagos mixtos, seña aplicada y permutas (el vehículo que entra se da de alta). El vendedor solo las suyas, sin ganancia. Cada una trae el nombre del cliente, del vehículo y de quien vendió |
 | `POST /ventas/{id}/anular` | dueño | Anula la venta: el vehículo vuelve al stock y la permuta se archiva |
 | `POST /ventas/{id}/permutas/{pago}` | dueño | Destino de una permuta pendiente en la venta de un consignado (agencia o consignante) |
 | `GET/POST /consignaciones` · `GET/PATCH /consignaciones/{id}` | dueño | Acuerdos de consignación (porcentaje, monto fijo o precio pactado); con lo que hay que liquidar |
@@ -188,6 +188,6 @@ Estructura de `frontend/src/`:
 - `api/`: el cliente de la API (`api()` suma el token y convierte los errores en `ErrorApi` con un mensaje para mostrar), los tipos generados y las consultas de cada tema (`agencia.ts`: datos, logo, sucursales y equipo; `vehiculos.ts`: stock).
 - `sesion/`: el token (en `localStorage`), el usuario y la agencia de la sesión, y salir.
 - `app/`: rutas, la puerta del panel (`RequiereSesion`), el layout y el manejo global de errores de sesión.
-- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
+- `paginas/`: una pantalla por archivo, agrupadas por tema (`agencia/`, `stock/`, `clientes/`, `presupuestos/`, `ventas/`). `ui/`: piezas reutilizables (botón, campo y selector, aviso, confirmar, la banda con la bandera a cuadros) la ayuda para formularios (`formulario.ts`) el formato de montos, kilómetros y fechas como en el PDF (`formato.ts`), el achique de fotos antes de subirlas (`achicarFoto.ts`) y el link de WhatsApp de un teléfono argentino (`whatsapp.ts`).
 
 Rutas: el panel interno vive bajo `/panel`; `/ingresar`, `/registro` y `/cambiar-password`, afuera. Las públicas siguen el documento: `/<slug>`, `/<slug>/<id>` y `/p/<token>` (llegan en el paso 10).

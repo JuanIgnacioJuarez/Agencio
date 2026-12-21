@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useCliente, useClientes, useCrearCliente } from '../../api/clientes'
-import { useStock, useVehiculo } from '../../api/vehiculos'
+import type { EstadoVehiculo } from '../../api/tipos'
+import { PRESUPUESTABLE, useStock, useVehiculo } from '../../api/vehiculos'
 import { Aviso } from '../../ui/Aviso'
 import { Boton } from '../../ui/Boton'
 import { Buscador } from '../../ui/Buscador'
@@ -12,8 +13,6 @@ import { km, plata } from '../../ui/formato'
 import { nombreCompleto } from '../clientes/datosCliente'
 
 const MOSTRAR = 8
-/** Señado también: la API revisa que sea el cliente que señó. */
-const PRESUPUESTABLE = new Set(['disponible', 'en_preparacion', 'senado'])
 
 /** Lo elegido, con un botón para cambiarlo. */
 function Elegido({ children, onCambiar }: { children: ReactNode; onCambiar: () => void }) {
@@ -37,7 +36,16 @@ function Opcion({ children, onClick }: { children: ReactNode; onClick: () => voi
   )
 }
 
-export function ElegirVehiculo({ id, onElegir }: { id: string | null; onElegir: (id: string | null) => void }) {
+export function ElegirVehiculo({
+  id,
+  onElegir,
+  estados = PRESUPUESTABLE,
+}: {
+  id: string | null
+  onElegir: (id: string | null) => void
+  /** Los que se ofrecen: para señar no va uno ya señado. */
+  estados?: EstadoVehiculo[]
+}) {
   const elegido = useVehiculo(id ?? '', id !== null)
   const [buscar, setBuscar] = useState('')
   const stock = useStock({ buscar: buscar || undefined }, id === null)
@@ -63,12 +71,12 @@ export function ElegirVehiculo({ id, onElegir }: { id: string | null; onElegir: 
       </Elegido>
     )
   }
-  const opciones = (stock.data?.pages[0] ?? []).filter((v) => PRESUPUESTABLE.has(v.estado)).slice(0, MOSTRAR)
+  const opciones = (stock.data?.pages[0] ?? []).filter((v) => estados.includes(v.estado)).slice(0, MOSTRAR)
   return (
     <div className="space-y-2">
       <Buscador etiqueta="Buscar el vehículo" placeholder="Marca, modelo, patente o año" onBuscar={setBuscar} />
       {stock.isError && <Aviso>{stock.error.message}</Aviso>}
-      {stock.isSuccess && opciones.length === 0 && <p className="text-sm text-apagado">No hay vehículos para presupuestar con esa búsqueda.</p>}
+      {stock.isSuccess && opciones.length === 0 && <p className="text-sm text-apagado">No hay vehículos para elegir con esa búsqueda.</p>}
       <ul className="divide-y divide-linea">
         {opciones.map((v) => (
           <Opcion key={v.id} onClick={() => onElegir(v.id)}>

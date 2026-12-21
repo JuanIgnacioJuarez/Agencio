@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router'
 import { useEquipo } from '../../api/agencia'
 import { useCliente, usePresupuestosDe, useSenasDe, useVentasDe } from '../../api/clientes'
 import type { Moneda } from '../../api/tipos'
-import { useVehiculo } from '../../api/vehiculos'
 import { useUsuario } from '../../sesion/sesion'
 import { Aviso } from '../../ui/Aviso'
 import { Cargando } from '../../ui/Cargando'
@@ -95,7 +94,7 @@ function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
   )
 }
 
-type Linea = { id: string; vehiculoId: string; titulo: string; monto: string; moneda: Moneda; estado: string; fecha: string }
+type Linea = { id: string; vehiculo: string; ir: string; titulo: string; monto: string; moneda: Moneda; estado: string; fecha: string }
 
 /** Lo que tiene con la agencia: primero lo que pagó, después lo que se le cotizó. */
 function Historial({ clienteId }: { clienteId: string }) {
@@ -111,7 +110,8 @@ function Historial({ clienteId }: { clienteId: string }) {
         vacio="Todavía no compró."
         lineas={(ventas.data ?? []).map((v) => ({
           id: v.id,
-          vehiculoId: v.vehiculo_id,
+          vehiculo: v.vehiculo_nombre,
+          ir: `/panel/ventas/${v.id}`,
           titulo: 'Venta',
           monto: v.precio_final,
           moneda: v.moneda,
@@ -125,7 +125,8 @@ function Historial({ clienteId }: { clienteId: string }) {
         vacio="No dejó señas."
         lineas={(senas.data ?? []).map((s) => ({
           id: s.id,
-          vehiculoId: s.vehiculo_id,
+          vehiculo: s.vehiculo_nombre,
+          ir: `/panel/stock/${s.vehiculo_id}`,
           titulo: 'Seña',
           monto: s.monto,
           moneda: s.moneda,
@@ -139,7 +140,8 @@ function Historial({ clienteId }: { clienteId: string }) {
         vacio="No tiene presupuestos."
         lineas={(presupuestos.data ?? []).map((p) => ({
           id: p.id,
-          vehiculoId: p.vehiculo_id,
+          vehiculo: p.vehiculo_nombre,
+          ir: `/panel/presupuestos/${p.id}`,
           titulo: `Presupuesto ${String(p.numero).padStart(4, '0')}`,
           monto: p.precio,
           moneda: p.moneda,
@@ -175,9 +177,9 @@ function Seccion({
         <ul className="divide-y divide-linea">
           {lineas.map((l) => (
             <li key={l.id}>
-              <Link to={`/panel/stock/${l.vehiculoId}`} className="flex items-start justify-between gap-3 py-3 hover:bg-white">
+              <Link to={l.ir} className="flex items-start justify-between gap-3 py-3 hover:bg-white">
                 <div className="min-w-0">
-                  <NombreVehiculo id={l.vehiculoId} />
+                  <p className="titulo truncate text-sm">{l.vehiculo}</p>
                   <p className="text-sm text-apagado">
                     {l.titulo} · {fecha(l.fecha)}
                   </p>
@@ -193,13 +195,4 @@ function Seccion({
       )}
     </section>
   )
-}
-
-/**
- * Las operaciones traen solo el id del vehículo. Un cliente tiene pocas, y la ficha de
- * cada vehículo queda en caché para cuando se toca.
- */
-function NombreVehiculo({ id }: { id: string }) {
-  const v = useVehiculo(id).data
-  return <p className="titulo truncate text-sm">{v ? `${v.marca} ${v.modelo} ${v.anio}` : 'Vehículo'}</p>
 }

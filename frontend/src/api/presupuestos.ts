@@ -16,8 +16,9 @@ export function usePresupuestos(estado?: EstadoPresupuesto) {
   })
 }
 
-export function usePresupuesto(id: string) {
+export function usePresupuesto(id: string, activo = true) {
   return useQuery({
+    enabled: activo,
     queryKey: [...CLAVE, id],
     queryFn: ({ signal }) => api<Presupuesto>(`/presupuestos/${id}`, { senal: signal }),
   })

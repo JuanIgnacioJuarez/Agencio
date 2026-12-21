@@ -1,7 +1,9 @@
-import type { EstadoPresupuesto, EstadoVehiculo } from '../api/tipos'
+import type { EstadoPresupuesto, EstadoSena, EstadoVehiculo, EstadoVenta } from '../api/tipos'
 import { etiqueta } from './formato'
 
-const ESTILOS: Record<EstadoVehiculo | EstadoPresupuesto, string> = {
+type Todos = EstadoVehiculo | EstadoPresupuesto | EstadoSena | EstadoVenta | 'vencida'
+
+const ESTILOS: Record<Todos, string> = {
   disponible: 'bg-tinta text-white',
   senado: 'border-2 border-tinta text-tinta',
   en_preparacion: 'border-2 border-dashed border-apagado text-apagado',
@@ -11,9 +13,15 @@ const ESTILOS: Record<EstadoVehiculo | EstadoPresupuesto, string> = {
   aceptado: 'border-2 border-tinta text-tinta',
   vencido: 'border-2 border-dashed border-apagado text-apagado',
   rechazado: 'bg-fondo text-apagado',
+  aplicada: 'border-2 border-tinta text-tinta',
+  devuelta: 'bg-fondo text-apagado',
+  perdida: 'bg-fondo text-apagado',
+  vencida: 'border-2 border-dashed border-error text-error',
+  confirmada: 'bg-tinta text-white',
+  anulada: 'bg-fondo text-apagado line-through',
 }
 
 /** El estado de un vehículo o un presupuesto, como una etiqueta que se distingue también sin color. */
-export function Estado({ estado }: { estado: EstadoVehiculo | EstadoPresupuesto }) {
+export function Estado({ estado }: { estado: Todos }) {
   return <span className={`titulo inline-block px-2 py-0.5 text-[0.6rem] whitespace-nowrap ${ESTILOS[estado]}`}>{etiqueta(estado)}</span>
 }

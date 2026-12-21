@@ -76,7 +76,7 @@ Va primero porque sin vendedores no se puede probar nada de lo que sigue desde e
   - **descargar el PDF**;
   - **compartir el link** por WhatsApp o copiarlo.
 
-### 9.6 Señas y ventas
+### 9.6 Señas y ventas (hecha)
 - **Señas:**
   - se registran desde el vehículo o desde el presupuesto;
   - lista;

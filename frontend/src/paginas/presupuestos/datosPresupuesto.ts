@@ -55,7 +55,7 @@ export function deCentavos(c: bigint): string {
  * está en la moneda del precio: con pesos y dólares mezclados, la cuenta la hace la API
  * con la cotización.
  */
-export function diferencia(precio: string, moneda: Moneda, pagos: LineaPago[]): bigint | null {
+export function diferencia(precio: string, moneda: Moneda, pagos: { monto: string; moneda: Moneda }[]): bigint | null {
   const total = leerMonto(precio)
   if (total === null || pagos.some((p) => p.moneda !== moneda)) return null
   let suma = 0n

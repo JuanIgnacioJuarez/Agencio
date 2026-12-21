@@ -25,6 +25,7 @@ from app.almacenamiento import Almacen
 from app.api.clientes import obtener_cliente
 from app.api.deps import DB, UsuarioActual
 from app.api.fotos import AlmacenDep
+from app.api.nombres import nombre_cliente, nombre_vehiculo, precargar
 from app.api.senas import sena_vigente
 from app.api.vehiculos import obtener_vehiculo
 from app.core.config import get_settings
@@ -93,16 +94,13 @@ def salida(db: Session, presupuesto: Presupuesto, dia: date | None = None) -> Pr
         for campo in PresupuestoSalida.model_fields
         if campo not in calculados
     }
-    # db.get no vuelve a la base si listar ya los trajo (quedan en la sesión).
-    cliente = db.get(Cliente, presupuesto.cliente_id)
-    vehiculo = db.get(Vehiculo, presupuesto.vehiculo_id)
     resultado = PresupuestoSalida(
         **datos,
         sena=SenaDescontada(id=sena.id, monto=sena.monto, moneda=sena.moneda) if sena else None,
         pagos=[PagoSalida.model_validate(p) for p in pagos],
         saldo=saldo,
-        cliente_nombre=f"{cliente.nombre} {cliente.apellido}",
-        vehiculo_nombre=f"{vehiculo.marca} {vehiculo.modelo} {vehiculo.anio}",
+        cliente_nombre=nombre_cliente(db, presupuesto.cliente_id),
+        vehiculo_nombre=nombre_vehiculo(db, presupuesto.vehiculo_id),
         link=link_publico(presupuesto),
     )
     if esta_vencido(presupuesto, dia):
@@ -153,9 +151,7 @@ def listar(
         consulta = consulta.where(Presupuesto.estado == estado)
     consulta = consulta.order_by(Presupuesto.creado_en.desc(), Presupuesto.id)
     presupuestos = list(db.scalars(consulta.offset(desde).limit(limite)))
-    # Clientes y vehículos de la página en dos consultas, no dos por presupuesto.
-    db.scalars(select(Cliente).where(Cliente.id.in_({p.cliente_id for p in presupuestos}))).all()
-    db.scalars(select(Vehiculo).where(Vehiculo.id.in_({p.vehiculo_id for p in presupuestos}))).all()
+    precargar(db, presupuestos)
     return [salida(db, p) for p in presupuestos]
 
 

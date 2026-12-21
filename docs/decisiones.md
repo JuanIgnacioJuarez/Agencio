@@ -345,6 +345,18 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Mandarlo va primero en la ficha:** WhatsApp (al número del cliente, con un texto armado y el link), Descargar PDF y Copiar link. Si el número del cliente no sirve para WhatsApp, el chat se abre sin número y se elige el contacto.
 - **"Lo aceptó" no pide confirmar y "No lo tomó" sí:** rechazar no se puede deshacer. La ficha aclara que aceptar no reserva el vehículo; para eso está la seña. A uno vencido se le ofrece armar otro con los mismos datos.
 
+## Pantallas del panel, parte 9.6: señas y ventas
+
+- **Señas y ventas traen los nombres** del cliente, del vehículo y (en ventas) de quien vendió, como los presupuestos. Se cargan con `precargar` (`app/api/nombres.py`): tres consultas por página, no dos por fila. El historial del cliente los usa en vez de pedir cada vehículo.
+- **Una sección con dos pestañas** (`/panel/ventas`, `?ver=senas`): las dos son plata que entró por un vehículo, y el menú de abajo del celular no tiene lugar para otra.
+- **Se llega desde donde se está:** la ficha del vehículo tiene "Señar" y "Vender"; si está señado, muestra la seña (quién, cuánto, cuándo vence) con "Vender", "Devolver" y "La perdió"; si está vendido, la venta. El presupuesto vigente o aceptado tiene "Vender" (con el presupuesto) y "Registrar seña". Cada uno llega con el vehículo y el cliente ya elegidos.
+- **Devolver y perder piden confirmar** con lo que pasa ("¿Le devolviste $ 500.000? El vehículo vuelve a estar disponible"): no tienen vuelta atrás. Una vigente con la fecha pasada se marca "Vencida"; no se cierra sola.
+- **La seña aplicada se muestra y entra en la cuenta** de lo que falta para el precio final, si está en la misma moneda. Si el vehículo está señado por otro cliente, el formulario lo dice y no deja registrar la venta.
+- **La permuta se carga con lo mínimo para darla de alta** (tipo, marca, modelo, año, kilómetros, combustible, transmisión, carrocería, color, patente, precio de venta y si entra en preparación o disponible). Fotos y descripción, después desde su ficha. Su costo lo pone la API: el valor que se le tomó.
+- **Consignado:** el dueño elige para quién queda la permuta, o "decidirlo después". Si queda para el consignante, no se piden los datos del auto (no entra al stock). El vendedor no elige: queda pendiente, y en la ficha de la venta el dueño decide con dos botones (para el consignante pide confirmar).
+- **El dueño elige quién vendió** (cuenta para sus métricas); el vendedor no ve esa opción. La fecha va de hoy a 60 días atrás, como la API.
+- **La ganancia solo para el dueño, con el motivo si no se puede calcular** (falta el costo o la cotización). Anular explica qué pasa: el vehículo vuelve al stock (señado, si tenía seña) y las permutas que entraron se archivan.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

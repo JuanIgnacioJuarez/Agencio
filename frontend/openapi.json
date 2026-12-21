@@ -7034,6 +7034,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Creado En"
+          },
+          "cliente_nombre": {
+            "type": "string",
+            "title": "Cliente Nombre"
+          },
+          "vehiculo_nombre": {
+            "type": "string",
+            "title": "Vehiculo Nombre"
           }
         },
         "type": "object",
@@ -7048,7 +7056,9 @@
           "vencimiento_dias",
           "fecha_vencimiento",
           "estado",
-          "creado_en"
+          "creado_en",
+          "cliente_nombre",
+          "vehiculo_nombre"
         ],
         "title": "SenaSalida"
       },
@@ -8973,6 +8983,18 @@
             "title": "Pagos",
             "default": []
           },
+          "cliente_nombre": {
+            "type": "string",
+            "title": "Cliente Nombre"
+          },
+          "vehiculo_nombre": {
+            "type": "string",
+            "title": "Vehiculo Nombre"
+          },
+          "vendedor_nombre": {
+            "type": "string",
+            "title": "Vendedor Nombre"
+          },
           "ganancia": {
             "anyOf": [
               {
@@ -8999,7 +9021,10 @@
           "cotizacion_usd",
           "fecha",
           "estado",
-          "creado_en"
+          "creado_en",
+          "cliente_nombre",
+          "vehiculo_nombre",
+          "vendedor_nombre"
         ],
         "title": "VentaDueno",
         "description": "Lo que ve el dueño: con la ganancia, en la moneda del precio final.\n\nQueda vacía si falta el costo, o la cotización para pasarlo a esa moneda."
@@ -9093,6 +9118,18 @@
             "type": "array",
             "title": "Pagos",
             "default": []
+          },
+          "cliente_nombre": {
+            "type": "string",
+            "title": "Cliente Nombre"
+          },
+          "vehiculo_nombre": {
+            "type": "string",
+            "title": "Vehiculo Nombre"
+          },
+          "vendedor_nombre": {
+            "type": "string",
+            "title": "Vendedor Nombre"
           }
         },
         "type": "object",
@@ -9109,7 +9146,10 @@
           "cotizacion_usd",
           "fecha",
           "estado",
-          "creado_en"
+          "creado_en",
+          "cliente_nombre",
+          "vehiculo_nombre",
+          "vendedor_nombre"
         ],
         "title": "VentaVendedor",
         "description": "Lo que ve un vendedor: la venta sin la ganancia."

@@ -15,6 +15,10 @@ import { FichaPresupuesto } from '../paginas/presupuestos/FichaPresupuesto'
 import { NuevoPresupuesto } from '../paginas/presupuestos/NuevoPresupuesto'
 import { Presupuestos } from '../paginas/presupuestos/Presupuestos'
 import { Proximamente } from '../paginas/Proximamente'
+import { FichaVenta } from '../paginas/ventas/FichaVenta'
+import { NuevaSena } from '../paginas/ventas/NuevaSena'
+import { NuevaVenta } from '../paginas/ventas/NuevaVenta'
+import { VentasYSenas } from '../paginas/ventas/VentasYSenas'
 import { Registro } from '../paginas/Registro'
 import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
 import { Ficha } from '../paginas/stock/Ficha'
@@ -59,7 +63,10 @@ export const rutas: RouteObject[] = [
               { path: 'presupuestos/nuevo', element: <NuevoPresupuesto /> },
               { path: 'presupuestos/:id', element: <FichaPresupuesto /> },
               { path: 'asistente', element: <Proximamente titulo="Asistente" /> },
-              { path: 'ventas', element: <Proximamente titulo="Ventas y señas" /> },
+              { path: 'ventas', element: <VentasYSenas /> },
+              { path: 'ventas/nueva', element: <NuevaVenta /> },
+              { path: 'ventas/senas/nueva', element: <NuevaSena /> },
+              { path: 'ventas/:id', element: <FichaVenta /> },
               { path: 'textos', element: <Proximamente titulo="Textos" /> },
               { path: 'notificaciones', element: <Proximamente titulo="Notificaciones" /> },
               {

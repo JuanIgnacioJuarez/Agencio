@@ -421,3 +421,26 @@ def test_no_se_borra_un_vehiculo_vendido_ni_uno_de_permuta(cliente, cuenta_a, au
         respuesta = cliente.delete(url, headers=cuenta_a.headers)
         assert respuesta.status_code == 409
         assert motivo in respuesta.json()["detail"]
+
+
+def test_senas_y_ventas_traen_los_nombres(cliente, cuenta_a, auto, ana):
+    sena = cliente.post(
+        "/senas",
+        headers=cuenta_a.headers,
+        json={"vehiculo_id": auto["id"], "cliente_id": ana["id"], "monto": "500", "moneda": "USD"},
+    ).json()
+    nombre_auto = f"{auto['marca']} {auto['modelo']} {auto['anio']}"
+    assert sena["cliente_nombre"] == f"{ana['nombre']} {ana['apellido']}"
+    assert sena["vehiculo_nombre"] == nombre_auto
+
+    precio = Decimal(auto["precio"]) - 500
+    pagos = [{"tipo": "contado", "monto": str(precio), "moneda": auto["moneda_precio"]}]
+    assert vender(cliente, cuenta_a.headers, auto["id"], ana["id"], pagos).status_code == 201
+    venta = cliente.get("/ventas", headers=cuenta_a.headers).json()[0]
+    assert venta["vehiculo_nombre"] == nombre_auto
+    assert venta["cliente_nombre"] == sena["cliente_nombre"]
+    yo = cliente.get("/auth/yo", headers=cuenta_a.headers).json()
+    assert venta["vendedor_nombre"] == yo["nombre"]
+    senas = cliente.get("/senas", headers=cuenta_a.headers).json()
+    assert senas[0]["estado"] == "aplicada"
+    assert senas[0]["cliente_nombre"] == sena["cliente_nombre"]
