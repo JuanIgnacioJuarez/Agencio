@@ -36,7 +36,11 @@ def nombre_vehiculo(vehiculo: Vehiculo) -> str:
 
 
 def notificar_duenos(
-    db: Session, agencia_id: uuid.UUID, tipo: TipoNotificacion, vehiculo_id: uuid.UUID, mensaje: str
+    db: Session,
+    agencia_id: uuid.UUID,
+    tipo: TipoNotificacion,
+    vehiculo_id: uuid.UUID | None,
+    mensaje: str,
 ) -> None:
     """Una notificación para cada dueño activo. Se guarda con el commit de la operación."""
     duenos = db.scalars(select(Usuario.id).where(Usuario.rol == Rol.DUENO, Usuario.activo))
@@ -93,6 +97,29 @@ def avisar_acuerdo_pendiente(db: Session, usuario: Usuario, vehiculo: Vehiculo) 
         f"Falta cargar el acuerdo de consignación del {nombre_vehiculo(vehiculo)}"
         f" (lo cargó {usuario.nombre}). Sin acuerdo no se puede vender.",
     )
+
+
+def avisar_importacion(db: Session, usuario: Usuario, vehiculos: list[Vehiculo]) -> None:
+    """Un solo aviso por tipo, no uno por vehículo: una importación puede traer cientos."""
+    sin_costo = sum(necesita_costo(v) for v in vehiculos)
+    if sin_costo:
+        notificar_duenos(
+            db,
+            usuario.agencia_id,
+            TipoNotificacion.COSTO_PENDIENTE,
+            None,
+            f"De los vehículos que importaste, falta cargar el costo de {sin_costo}.",
+        )
+    consignados = sum(v.origen == Origen.CONSIGNACION for v in vehiculos)
+    if consignados:
+        notificar_duenos(
+            db,
+            usuario.agencia_id,
+            TipoNotificacion.ACUERDO_PENDIENTE,
+            None,
+            f"De los vehículos que importaste, falta cargar el acuerdo de consignación de"
+            f" {consignados}. Sin acuerdo no se pueden vender.",
+        )
 
 
 def avisar_permuta_pendiente(db: Session, usuario: Usuario, vehiculo: Vehiculo) -> None:

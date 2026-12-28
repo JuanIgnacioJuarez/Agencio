@@ -78,6 +78,11 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 | `GET /textos` · `POST/PATCH/DELETE /textos` | todos · dueño | Textos de la agencia (financiación, garantía, horarios), con búsqueda de texto completo (`?buscar=`) |
 | `POST /asistente` | todos | Asistente interno: responde consultas y arma presupuestos usando herramientas |
 | `GET /uso-ia` | dueño | Tokens, costo y latencia de las llamadas a la IA de la agencia; gasto del mes y límite. No está en el panel: pasa al panel de administración |
+| `POST /importaciones` | dueño | Sube un Excel o CSV de stock y reconoce sus columnas (no carga nada todavía) |
+| `POST /importaciones/{id}/interpretar` | dueño | Interpreta la tanda de filas que sigue |
+| `GET /importaciones`, `GET/DELETE /importaciones/{id}` | dueño | Las que quedaron sin terminar; ver o descartar una |
+| `PATCH /importaciones/{id}/filas` | dueño | Corrige, saca o recupera una o varias filas |
+| `POST /importaciones/{id}/confirmar` | dueño | Carga al stock las filas listas |
 | `GET /publico/agencias/{slug}` | sin sesión | Encabezado del catálogo: nombre, logo, WhatsApp, si está pausada y marcas publicadas |
 | `GET /publico/agencias/{slug}/vehiculos` | sin sesión | Catálogo de vehículos disponibles con filtros (tipo, marca, moneda y precio, año, combustible, transmisión, carrocería) |
 | `GET /publico/agencias/{slug}/vehiculos/{id}` | sin sesión | Detalle público con fotos, sucursal y WhatsApp |
@@ -118,6 +123,8 @@ Crea una agencia de prueba en la base de desarrollo, hace las dos preguntas del 
 ```bash
 uv run python -m scripts.probar_asistente              # --conservar para dejar la agencia
 uv run python -m scripts.probar_asistente --semana5    # stock con permuta y textos de la agencia
+uv run python -m scripts.probar_importacion            # interpreta un Excel desprolijo y cuenta los aciertos
+uv run python -m scripts.probar_importacion --archivo  # gratis: guarda ese Excel en backend/media/ para subirlo desde el panel
 ```
 
 #### Servidor MCP (de práctica)

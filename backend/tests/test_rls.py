@@ -20,7 +20,9 @@ from app.models import (
     Cliente,
     Consignacion,
     Conversacion,
+    FilaImportacion,
     FotoVehiculo,
+    Importacion,
     MovimientoVehiculo,
     Notificacion,
     PagoPresupuesto,
@@ -62,6 +64,8 @@ TABLAS = {
     PagoVenta: PagoVenta.agencia_id,
     Consignacion: Consignacion.agencia_id,
     CambioConsignacion: CambioConsignacion.agencia_id,
+    Importacion: Importacion.agencia_id,
+    FilaImportacion: FilaImportacion.agencia_id,
 }
 MODELOS = pytest.mark.parametrize("modelo", list(TABLAS), ids=lambda m: m.__tablename__)
 

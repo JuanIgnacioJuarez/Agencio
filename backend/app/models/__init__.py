@@ -6,6 +6,7 @@ from app.models.consignacion import CambioConsignacion, Consignacion
 from app.models.conversacion import Conversacion
 from app.models.foto_vehiculo import FotoVehiculo
 from app.models.historial_vehiculo import CambioPrecio, MovimientoVehiculo
+from app.models.importacion import FilaImportacion, Importacion
 from app.models.notificacion import Notificacion
 from app.models.presupuesto import PagoPresupuesto, Presupuesto
 from app.models.sena import Sena
@@ -23,7 +24,9 @@ __all__ = [
     "Cliente",
     "Consignacion",
     "Conversacion",
+    "FilaImportacion",
     "FotoVehiculo",
+    "Importacion",
     "MovimientoVehiculo",
     "Notificacion",
     "PagoPresupuesto",

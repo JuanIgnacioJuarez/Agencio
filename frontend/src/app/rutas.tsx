@@ -28,6 +28,9 @@ import { NuevaVenta } from '../paginas/ventas/NuevaVenta'
 import { VentasYSenas } from '../paginas/ventas/VentasYSenas'
 import { Catalogo } from '../paginas/publico/Catalogo'
 import { FichaPublica } from '../paginas/publico/FichaPublica'
+import { EditarFila } from '../paginas/stock/importar/EditarFila'
+import { ImportarStock } from '../paginas/stock/importar/ImportarStock'
+import { RevisarImportacion } from '../paginas/stock/importar/RevisarImportacion'
 import { LayoutPublico } from '../paginas/publico/LayoutPublico'
 import { Registro } from '../paginas/Registro'
 import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
@@ -82,6 +85,9 @@ export const rutas: RouteObject[] = [
               {
                 element: <SoloDueno />,
                 children: [
+                  { path: 'stock/importar', element: <ImportarStock /> },
+                  { path: 'stock/importar/:id', element: <RevisarImportacion /> },
+                  { path: 'stock/importar/:id/:filaId', element: <EditarFila /> },
                   { path: 'agencia', element: <DatosAgencia /> },
                   { path: 'sucursales', element: <Sucursales /> },
                   { path: 'equipo', element: <Equipo /> },

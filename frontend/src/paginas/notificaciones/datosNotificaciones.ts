@@ -12,7 +12,11 @@ export const NOMBRE_AVISO: Record<TipoNotificacion, string> = {
  * (ahí se ve que falta el costo o la venta con la permuta); el acuerdo, a cargarlo.
  */
 export function destinoDeAviso(n: Notificacion): string | null {
-  if (!n.vehiculo_id) return null
+  // Sin vehículo: el aviso de una importación, que vale por muchos.
+  if (!n.vehiculo_id) {
+    if (n.tipo === 'costo_pendiente') return '/panel/metricas'
+    return n.tipo === 'acuerdo_pendiente' ? '/panel/consignaciones/nueva' : null
+  }
   if (n.tipo === 'acuerdo_pendiente') return `/panel/consignaciones/nueva?vehiculo=${n.vehiculo_id}`
   return `/panel/stock/${n.vehiculo_id}`
 }

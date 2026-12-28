@@ -1612,6 +1612,335 @@
         }
       }
     },
+    "/importaciones": {
+      "get": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Listar",
+        "description": "Las que quedaron a medio revisar, la más nueva primero.",
+        "operationId": "listar_importaciones_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportacionResumen"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Importaciones Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Subir",
+        "operationId": "subir_importaciones_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_subir_importaciones_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionSalida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/importaciones/{importacion_id}/interpretar": {
+      "post": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Interpretar",
+        "description": "Interpreta la tanda que sigue. Sin pendientes no hace nada (ni gasta).",
+        "operationId": "interpretar_importaciones__importacion_id__interpretar_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Avance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/importaciones/{importacion_id}": {
+      "get": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Ver",
+        "operationId": "ver_importaciones__importacion_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionSalida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Borrar",
+        "description": "Borra la revisión. Los vehículos que ya se cargaron quedan en el stock.",
+        "operationId": "borrar_importaciones__importacion_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/importaciones/{importacion_id}/filas": {
+      "patch": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Cambiar Filas",
+        "operationId": "cambiar_filas_importaciones__importacion_id__filas_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioFilas"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacionSalida"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/importaciones/{importacion_id}/confirmar": {
+      "post": {
+        "tags": [
+          "importación de stock"
+        ],
+        "summary": "Confirmar",
+        "description": "Carga las filas listas. Las que tienen algo pendiente siguen en revisión.",
+        "operationId": "confirmar_importaciones__importacion_id__confirmar_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "importacion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Importacion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoImportacion"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clientes": {
       "get": {
         "tags": [
@@ -4526,6 +4855,46 @@
         "title": "AltaAgencia",
         "description": "Alta de una agencia nueva con su primera sucursal y su dueño."
       },
+      "Avance": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pendientes": {
+            "type": "integer",
+            "title": "Pendientes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "pendientes"
+        ],
+        "title": "Avance"
+      },
+      "Body_subir_importaciones_post": {
+        "properties": {
+          "archivo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Archivo",
+            "description": "Excel (.xlsx) o CSV, hasta 5 MB"
+          },
+          "sucursal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sucursal Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archivo",
+          "sucursal_id"
+        ],
+        "title": "Body_subir_importaciones_post"
+      },
       "Body_subir_logo_agencia_logo_put": {
         "properties": {
           "archivo": {
@@ -4860,6 +5229,47 @@
         ],
         "title": "CambioConsignacionSalida"
       },
+      "CambioFilas": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "datos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatosFila-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descartar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descartar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "CambioFilas",
+        "description": "El mismo cambio en una o varias filas (\"estos 12 son nafta\")."
+      },
       "CambioPassword": {
         "properties": {
           "password_actual": {
@@ -5004,6 +5414,24 @@
           "vehiculos"
         ],
         "title": "Catalogo"
+      },
+      "CeldaSalida": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "valor": {
+            "type": "string",
+            "title": "Valor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "valor"
+        ],
+        "title": "CeldaSalida"
       },
       "ClienteCrear": {
         "properties": {
@@ -5270,6 +5698,24 @@
         ],
         "title": "Color"
       },
+      "ColumnaSalida": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "campo": {
+            "type": "string",
+            "title": "Campo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "campo"
+        ],
+        "title": "ColumnaSalida"
+      },
       "Combustible": {
         "type": "string",
         "enum": [
@@ -5280,6 +5726,21 @@
           "electrico"
         ],
         "title": "Combustible"
+      },
+      "Confirmacion": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "en_preparacion",
+              "disponible"
+            ],
+            "title": "Estado",
+            "default": "en_preparacion"
+          }
+        },
+        "type": "object",
+        "title": "Confirmacion"
       },
       "ConsignacionCambiar": {
         "properties": {
@@ -5580,6 +6041,480 @@
         ],
         "title": "ContactoAgencia"
       },
+      "DatosFila-Input": {
+        "properties": {
+          "sucursal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sucursal Id"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo_vehiculo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoVehiculo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "marca": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marca"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "anio": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anio"
+          },
+          "kilometraje": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kilometraje"
+          },
+          "combustible": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Combustible"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transmision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Transmision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carroceria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Carroceria"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cilindrada": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cilindrada"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color_detalle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Detalle"
+          },
+          "precio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio"
+          },
+          "moneda_precio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moneda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo"
+          },
+          "moneda_costo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moneda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recibe_permuta": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recibe Permuta"
+          },
+          "patente": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patente"
+          }
+        },
+        "type": "object",
+        "title": "DatosFila",
+        "description": "El vehículo que va quedando de una fila. Lo que falta, en null.\n\nSirve también para corregir: se aplican solo los campos que se mandan."
+      },
+      "DatosFila-Output": {
+        "properties": {
+          "sucursal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sucursal Id"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo_vehiculo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoVehiculo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "marca": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marca"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "anio": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anio"
+          },
+          "kilometraje": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kilometraje"
+          },
+          "combustible": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Combustible"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transmision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Transmision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carroceria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Carroceria"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cilindrada": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cilindrada"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color_detalle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Detalle"
+          },
+          "precio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio"
+          },
+          "moneda_precio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moneda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costo"
+          },
+          "moneda_costo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moneda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recibe_permuta": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recibe Permuta"
+          },
+          "patente": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patente"
+          }
+        },
+        "type": "object",
+        "title": "DatosFila",
+        "description": "El vehículo que va quedando de una fila. Lo que falta, en null.\n\nSirve también para corregir: se aplican solo los campos que se mandan."
+      },
       "DatosVehiculoPublico": {
         "properties": {
           "id": {
@@ -5858,6 +6793,16 @@
         ],
         "title": "EstadoConsignacion"
       },
+      "EstadoFilaImportacion": {
+        "type": "string",
+        "enum": [
+          "pendiente",
+          "en_revision",
+          "descartada",
+          "importada"
+        ],
+        "title": "EstadoFilaImportacion"
+      },
       "EstadoLink": {
         "type": "string",
         "enum": [
@@ -5908,6 +6853,81 @@
           "anulada"
         ],
         "title": "EstadoVenta"
+      },
+      "FilaSalida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoFilaImportacion"
+          },
+          "original": {
+            "items": {
+              "$ref": "#/components/schemas/CeldaSalida"
+            },
+            "type": "array",
+            "title": "Original"
+          },
+          "datos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatosFila-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faltan": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Faltan"
+          },
+          "repetida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetida"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "lista": {
+            "type": "boolean",
+            "title": "Lista"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "numero",
+          "estado",
+          "original",
+          "datos",
+          "faltan",
+          "repetida",
+          "avisos",
+          "lista"
+        ],
+        "title": "FilaSalida"
       },
       "FotoSalida": {
         "properties": {
@@ -5991,6 +7011,126 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportacionResumen": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "archivo": {
+            "type": "string",
+            "title": "Archivo"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pendientes": {
+            "type": "integer",
+            "title": "Pendientes"
+          },
+          "en_revision": {
+            "type": "integer",
+            "title": "En Revision"
+          },
+          "importadas": {
+            "type": "integer",
+            "title": "Importadas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "archivo",
+          "creado_en",
+          "total",
+          "pendientes",
+          "en_revision",
+          "importadas"
+        ],
+        "title": "ImportacionResumen"
+      },
+      "ImportacionSalida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "archivo": {
+            "type": "string",
+            "title": "Archivo"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pendientes": {
+            "type": "integer",
+            "title": "Pendientes"
+          },
+          "en_revision": {
+            "type": "integer",
+            "title": "En Revision"
+          },
+          "importadas": {
+            "type": "integer",
+            "title": "Importadas"
+          },
+          "sucursal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sucursal Id"
+          },
+          "columnas": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnaSalida"
+            },
+            "type": "array",
+            "title": "Columnas"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaSalida"
+            },
+            "type": "array",
+            "title": "Filas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "archivo",
+          "creado_en",
+          "total",
+          "pendientes",
+          "en_revision",
+          "importadas",
+          "sucursal_id",
+          "columnas",
+          "avisos",
+          "filas"
+        ],
+        "title": "ImportacionSalida"
       },
       "Liquidar": {
         "properties": {
@@ -6867,6 +8007,24 @@
           "acciones"
         ],
         "title": "RespuestaAsistente"
+      },
+      "ResultadoImportacion": {
+        "properties": {
+          "cargados": {
+            "type": "integer",
+            "title": "Cargados"
+          },
+          "quedan": {
+            "type": "integer",
+            "title": "Quedan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cargados",
+          "quedan"
+        ],
+        "title": "ResultadoImportacion"
       },
       "ResumenNotificaciones": {
         "properties": {

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useSucursales } from '../../api/agencia'
 import type { EstadoVehiculo, TipoVehiculo, Vehiculo } from '../../api/tipos'
 import { useStock, type FiltrosStock } from '../../api/vehiculos'
+import { useUsuario } from '../../sesion/sesion'
 import { Aviso } from '../../ui/Aviso'
 import { Bandera } from '../../ui/Bandera'
 import { Boton } from '../../ui/Boton'
@@ -37,6 +38,7 @@ export function Stock() {
   }
   const stock = useStock(filtros)
   const sucursales = useSucursales()
+  const esDueno = useUsuario().data?.rol === 'dueno'
   const [texto, setTexto] = useState(filtros.buscar ?? '')
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -61,9 +63,16 @@ export function Stock() {
     <>
       <Titulo
         accion={
-          <Link to="/panel/stock/nuevo" className="titulo inline-flex min-h-11 items-center bg-tinta px-4 text-xs text-white hover:bg-black">
-            + Cargar
-          </Link>
+          <div className="flex gap-2">
+            {esDueno && (
+              <Link to="/panel/stock/importar" className="titulo inline-flex min-h-11 items-center border-2 border-tinta bg-white px-3 text-xs hover:bg-fondo">
+                Importar<span className="hidden sm:inline">&nbsp;Excel</span>
+              </Link>
+            )}
+            <Link to="/panel/stock/nuevo" className="titulo inline-flex min-h-11 items-center bg-tinta px-4 text-xs text-white hover:bg-black">
+              + Cargar
+            </Link>
+          </div>
         }
       >
         Stock

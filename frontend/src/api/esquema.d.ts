@@ -415,6 +415,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Las que quedaron a medio revisar, la más nueva primero.
+         */
+        get: operations["listar_importaciones_get"];
+        put?: never;
+        /** Subir */
+        post: operations["subir_importaciones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importaciones/{importacion_id}/interpretar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Interpretar
+         * @description Interpreta la tanda que sigue. Sin pendientes no hace nada (ni gasta).
+         */
+        post: operations["interpretar_importaciones__importacion_id__interpretar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importaciones/{importacion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_importaciones__importacion_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Borrar
+         * @description Borra la revisión. Los vehículos que ya se cargaron quedan en el stock.
+         */
+        delete: operations["borrar_importaciones__importacion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importaciones/{importacion_id}/filas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cambiar Filas */
+        patch: operations["cambiar_filas_importaciones__importacion_id__filas_patch"];
+        trace?: never;
+    };
+    "/importaciones/{importacion_id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar
+         * @description Carga las filas listas. Las que tienen algo pendiente siguen en revisión.
+         */
+        post: operations["confirmar_importaciones__importacion_id__confirmar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clientes": {
         parameters: {
             query?: never;
@@ -1145,6 +1244,27 @@ export interface components {
             /** Dueno Password */
             dueno_password: string;
         };
+        /** Avance */
+        Avance: {
+            /** Total */
+            total: number;
+            /** Pendientes */
+            pendientes: number;
+        };
+        /** Body_subir_importaciones_post */
+        Body_subir_importaciones_post: {
+            /**
+             * Archivo
+             * Format: binary
+             * @description Excel (.xlsx) o CSV, hasta 5 MB
+             */
+            archivo: string;
+            /**
+             * Sucursal Id
+             * Format: uuid
+             */
+            sucursal_id: string;
+        };
         /** Body_subir_logo_agencia_logo_put */
         Body_subir_logo_agencia_logo_put: {
             /**
@@ -1231,6 +1351,17 @@ export interface components {
             /** Usuario Nombre */
             usuario_nombre: string;
         };
+        /**
+         * CambioFilas
+         * @description El mismo cambio en una o varias filas ("estos 12 son nafta").
+         */
+        CambioFilas: {
+            /** Ids */
+            ids: string[];
+            datos?: components["schemas"]["DatosFila-Input"] | null;
+            /** Descartar */
+            descartar?: boolean | null;
+        };
         /** CambioPassword */
         CambioPassword: {
             /** Password Actual */
@@ -1288,6 +1419,13 @@ export interface components {
             total: number;
             /** Vehiculos */
             vehiculos: components["schemas"]["VehiculoEnCatalogo"][];
+        };
+        /** CeldaSalida */
+        CeldaSalida: {
+            /** Titulo */
+            titulo: string;
+            /** Valor */
+            valor: string;
         };
         /** ClienteCrear */
         ClienteCrear: {
@@ -1356,11 +1494,27 @@ export interface components {
          * @enum {string}
          */
         Color: "blanco" | "negro" | "gris" | "plata" | "rojo" | "azul" | "verde" | "beige" | "marron" | "amarillo" | "naranja" | "bordo" | "otro";
+        /** ColumnaSalida */
+        ColumnaSalida: {
+            /** Titulo */
+            titulo: string;
+            /** Campo */
+            campo: string;
+        };
         /**
          * Combustible
          * @enum {string}
          */
         Combustible: "nafta" | "diesel" | "gnc" | "hibrido" | "electrico";
+        /** Confirmacion */
+        Confirmacion: {
+            /**
+             * Estado
+             * @default en_preparacion
+             * @enum {string}
+             */
+            estado: "en_preparacion" | "disponible";
+        };
         /**
          * ConsignacionCambiar
          * @description El acuerdo nuevo completo. El anterior queda en el historial.
@@ -1456,6 +1610,86 @@ export interface components {
             logo_url: string | null;
             /** Whatsapp */
             whatsapp: string | null;
+        };
+        /**
+         * DatosFila
+         * @description El vehículo que va quedando de una fila. Lo que falta, en null.
+         *
+         *     Sirve también para corregir: se aplican solo los campos que se mandan.
+         */
+        "DatosFila-Input": {
+            /** Sucursal Id */
+            sucursal_id?: string | null;
+            origen?: components["schemas"]["Origen"] | null;
+            tipo_vehiculo?: components["schemas"]["TipoVehiculo"] | null;
+            /** Marca */
+            marca?: string | null;
+            /** Modelo */
+            modelo?: string | null;
+            /** Version */
+            version?: string | null;
+            /** Anio */
+            anio?: number | null;
+            /** Kilometraje */
+            kilometraje?: number | null;
+            combustible?: components["schemas"]["Combustible"] | null;
+            transmision?: components["schemas"]["Transmision"] | null;
+            carroceria?: components["schemas"]["Carroceria"] | null;
+            /** Cilindrada */
+            cilindrada?: number | null;
+            color?: components["schemas"]["Color"] | null;
+            /** Color Detalle */
+            color_detalle?: string | null;
+            /** Precio */
+            precio?: number | string | null;
+            moneda_precio?: components["schemas"]["Moneda"] | null;
+            /** Costo */
+            costo?: number | string | null;
+            moneda_costo?: components["schemas"]["Moneda"] | null;
+            /** Recibe Permuta */
+            recibe_permuta?: boolean | null;
+            /** Patente */
+            patente?: string | null;
+        };
+        /**
+         * DatosFila
+         * @description El vehículo que va quedando de una fila. Lo que falta, en null.
+         *
+         *     Sirve también para corregir: se aplican solo los campos que se mandan.
+         */
+        "DatosFila-Output": {
+            /** Sucursal Id */
+            sucursal_id?: string | null;
+            origen?: components["schemas"]["Origen"] | null;
+            tipo_vehiculo?: components["schemas"]["TipoVehiculo"] | null;
+            /** Marca */
+            marca?: string | null;
+            /** Modelo */
+            modelo?: string | null;
+            /** Version */
+            version?: string | null;
+            /** Anio */
+            anio?: number | null;
+            /** Kilometraje */
+            kilometraje?: number | null;
+            combustible?: components["schemas"]["Combustible"] | null;
+            transmision?: components["schemas"]["Transmision"] | null;
+            carroceria?: components["schemas"]["Carroceria"] | null;
+            /** Cilindrada */
+            cilindrada?: number | null;
+            color?: components["schemas"]["Color"] | null;
+            /** Color Detalle */
+            color_detalle?: string | null;
+            /** Precio */
+            precio?: string | null;
+            moneda_precio?: components["schemas"]["Moneda"] | null;
+            /** Costo */
+            costo?: string | null;
+            moneda_costo?: components["schemas"]["Moneda"] | null;
+            /** Recibe Permuta */
+            recibe_permuta?: boolean | null;
+            /** Patente */
+            patente?: string | null;
         };
         /** DatosVehiculoPublico */
         DatosVehiculoPublico: {
@@ -1558,6 +1792,11 @@ export interface components {
          */
         EstadoConsignacion: "vigente" | "vendida" | "retirada";
         /**
+         * EstadoFilaImportacion
+         * @enum {string}
+         */
+        EstadoFilaImportacion: "pendiente" | "en_revision" | "descartada" | "importada";
+        /**
          * EstadoLink
          * @description Qué muestra la página del presupuesto compartido.
          * @enum {string}
@@ -1583,6 +1822,28 @@ export interface components {
          * @enum {string}
          */
         EstadoVenta: "confirmada" | "anulada";
+        /** FilaSalida */
+        FilaSalida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: number;
+            estado: components["schemas"]["EstadoFilaImportacion"];
+            /** Original */
+            original: components["schemas"]["CeldaSalida"][];
+            datos: components["schemas"]["DatosFila-Output"] | null;
+            /** Faltan */
+            faltan: string[];
+            /** Repetida */
+            repetida: string | null;
+            /** Avisos */
+            avisos: string[];
+            /** Lista */
+            lista: boolean;
+        };
         /** FotoSalida */
         FotoSalida: {
             /**
@@ -1616,6 +1877,63 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportacionResumen */
+        ImportacionResumen: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Archivo */
+            archivo: string;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /** Total */
+            total: number;
+            /** Pendientes */
+            pendientes: number;
+            /** En Revision */
+            en_revision: number;
+            /** Importadas */
+            importadas: number;
+        };
+        /** ImportacionSalida */
+        ImportacionSalida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Archivo */
+            archivo: string;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /** Total */
+            total: number;
+            /** Pendientes */
+            pendientes: number;
+            /** En Revision */
+            en_revision: number;
+            /** Importadas */
+            importadas: number;
+            /**
+             * Sucursal Id
+             * Format: uuid
+             */
+            sucursal_id: string;
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaSalida"][];
+            /** Avisos */
+            avisos: string[];
+            /** Filas */
+            filas: components["schemas"]["FilaSalida"][];
         };
         /** Liquidar */
         Liquidar: {
@@ -1951,6 +2269,13 @@ export interface components {
             respuesta: string;
             /** Acciones */
             acciones: components["schemas"]["AccionSalida"][];
+        };
+        /** ResultadoImportacion */
+        ResultadoImportacion: {
+            /** Cargados */
+            cargados: number;
+            /** Quedan */
+            quedan: number;
         };
         /**
          * ResumenNotificaciones
@@ -3706,6 +4031,220 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumenUsoIA"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_importaciones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionResumen"][];
+                };
+            };
+        };
+    };
+    subir_importaciones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_subir_importaciones_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionSalida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interpretar_importaciones__importacion_id__interpretar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Avance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_importaciones__importacion_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionSalida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    borrar_importaciones__importacion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cambiar_filas_importaciones__importacion_id__filas_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioFilas"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacionSalida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmar_importaciones__importacion_id__confirmar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmacion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoImportacion"];
                 };
             };
             /** @description Validation Error */

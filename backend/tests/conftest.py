@@ -47,7 +47,9 @@ from app.models import (  # noqa: E402
     Cliente,
     Consignacion,
     Conversacion,
+    FilaImportacion,
     FotoVehiculo,
+    Importacion,
     MovimientoVehiculo,
     Notificacion,
     PagoPresupuesto,
@@ -229,6 +231,21 @@ def crear_agencia(nombre: str) -> DatosAgencia:
                 tipo_acuerdo_nuevo="porcentaje",
                 valor_nuevo=Decimal("10"),
                 fecha=date(2026, 11, 15),
+            )
+        )
+        importacion = Importacion(
+            agencia_id=agencia_id,
+            usuario_id=usuario.id,
+            sucursal_id=sucursal.id,
+            archivo="stock.xlsx",
+            columnas=[],
+            avisos=[],
+        )
+        s.add(importacion)
+        s.flush()
+        s.add(
+            FilaImportacion(
+                agencia_id=agencia_id, importacion_id=importacion.id, numero=2, original=[]
             )
         )
         # Historial y avisos: un traslado necesita una segunda sucursal.

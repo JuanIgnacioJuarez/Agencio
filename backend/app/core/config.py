@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     # Modelo chico y económico para tareas simples (docs, "El asistente Agencio").
     modelo_descripciones: str = "claude-haiku-5-5"
     modelo_carga_rapida: str = "claude-haiku-5-5"
+    modelo_importacion: str = "claude-haiku-5-5"
     # Modelo más capaz para el asistente interno, que decide qué herramientas usar.
     modelo_asistente: str = "claude-sonnet-5-5"
     # Resumir una conversación larga es una tarea simple: Haiku alcanza.

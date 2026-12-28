@@ -106,15 +106,22 @@ export function Opciones({
   etiqueta,
   opciones,
   error,
+  elegida,
   ...resto
-}: Omit<ComponentProps<'input'>, 'type'> & { etiqueta: string; opciones: { valor: string; texto: string }[]; error?: string }) {
+}: Omit<ComponentProps<'input'>, 'type' | 'value'> & {
+  etiqueta: string
+  opciones: { valor: string; texto: string }[]
+  error?: string
+  /** La opción marcada, si se maneja con estado y no con `register`. */
+  elegida?: string
+}) {
   return (
     <fieldset>
       <legend className="titulo mb-2 block text-xs text-apagado">{etiqueta}</legend>
       <div className="flex">
         {opciones.map((o) => (
           <label key={o.valor} className="-ml-0.5 flex-1 cursor-pointer first:ml-0">
-            <input type="radio" value={o.valor} {...resto} className="peer sr-only" />
+            <input type="radio" value={o.valor} {...resto} {...(elegida === undefined ? {} : { checked: o.valor === elegida })} className="peer sr-only" />
             <span className="titulo flex min-h-11 items-center justify-center border-2 border-tinta text-xs text-tinta peer-checked:bg-tinta peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
               {o.texto}
             </span>

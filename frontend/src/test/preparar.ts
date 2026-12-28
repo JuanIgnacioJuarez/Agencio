@@ -6,3 +6,6 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
 })
+
+// jsdom no desplaza la página: sin esto, cada cambio de pantalla ensucia la salida.
+window.scrollTo = () => {}

@@ -12,18 +12,21 @@ import { etiqueta, leerMonto } from '../../ui/formato'
 import { erroresEnCampos } from '../../ui/formulario'
 import { entero, esEntero, valoresIniciales, type Datos } from './datosVehiculo'
 
-
 type Props = {
   vehiculo?: Vehiculo
   /** Valores para arrancar (los de la carga rápida); si no, los del vehículo o vacíos. */
   inicial?: Datos
   /** Campos que la carga rápida no pudo completar: se marcan apenas se muestra. */
   faltantes?: (keyof Datos)[]
+  /** Qué decir en un campo faltante. */
+  textoFaltante?: string
+  /** Una fila de una importación: sin descripción (se escribe después) y con otro botón. */
+  deImportacion?: boolean
   guardando: boolean
   onGuardar: (datos: Datos, cambiados: Partial<FieldNamesMarkedBoolean<Datos>>) => Promise<unknown>
 }
 
-export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onGuardar }: Props) {
+export function FormVehiculo({ vehiculo, inicial, faltantes = [], textoFaltante = 'Completalo: no estaba en el texto', deImportacion = false, guardando, onGuardar }: Props) {
   const usuario = useUsuario().data
   const sucursales = useSucursales().data ?? []
   const esDueno = usuario?.rol === 'dueno'
@@ -33,7 +36,7 @@ export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onG
   // una sola vez: si cambiara en cada render, react-hook-form los volvería a poner y no
   // se irían al completarlos.
   const [marcados] = useState(() =>
-    Object.fromEntries(faltantes.map((c) => [c, { type: 'faltante', message: 'Completalo: no estaba en el texto' }])),
+    Object.fromEntries(faltantes.map((c) => [c, { type: 'faltante', message: textoFaltante }])),
   )
   const {
     register,
@@ -147,14 +150,21 @@ export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onG
           />
         </div>
         <div className="grid grid-cols-2 gap-5">
-          <Selector etiqueta="Combustible" {...register('combustible')}>
+          {/* "Elegí" no aparece en la lista: es para cuando el dato falta y no hay que suponerlo. */}
+          <Selector etiqueta="Combustible" {...register('combustible', { required: 'Elegí el combustible' })} error={errors.combustible?.message}>
+            <option value="" hidden>
+              Elegí
+            </option>
             {COMBUSTIBLES.map((c) => (
               <option key={c} value={c}>
                 {etiqueta(c)}
               </option>
             ))}
           </Selector>
-          <Selector etiqueta="Transmisión" {...register('transmision')}>
+          <Selector etiqueta="Transmisión" {...register('transmision', { required: 'Elegí la transmisión' })} error={errors.transmision?.message}>
+            <option value="" hidden>
+              Elegí
+            </option>
             <option value="manual">Manual</option>
             <option value="automatica">Automática</option>
           </Selector>
@@ -181,7 +191,7 @@ export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onG
       </Bloque>
 
       <Bloque titulo="Precio">
-        <Opciones etiqueta="Moneda" opciones={MONEDAS} {...register('moneda_precio')} />
+        <Opciones etiqueta="Moneda" opciones={MONEDAS} {...register('moneda_precio', { required: 'Elegí la moneda' })} error={errors.moneda_precio?.message} />
         <Campo
           etiqueta="Precio de venta"
           inputMode="decimal"
@@ -222,7 +232,12 @@ export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onG
 
       {esDueno && origen !== 'consignacion' && (
         <Bloque titulo="Costo (solo lo ves vos)">
-          <Opciones etiqueta="Moneda del costo" opciones={MONEDAS} {...register('moneda_costo')} />
+          <Opciones
+            etiqueta="Moneda del costo"
+            opciones={MONEDAS}
+            {...register('moneda_costo', { validate: (m, d) => Boolean(m) || !d.costo.trim() || 'Elegí la moneda del costo' })}
+            error={errors.moneda_costo?.message}
+          />
           <Campo
             etiqueta="Costo"
             inputMode="decimal"
@@ -233,17 +248,19 @@ export function FormVehiculo({ vehiculo, inicial, faltantes = [], guardando, onG
         </Bloque>
       )}
 
-      <Bloque titulo="Descripción">
-        <AreaDeTexto
-          etiqueta="Texto para el catálogo (opcional)"
-          ayuda="También la podés escribir con IA desde la ficha."
-          {...register('descripcion', { maxLength: { value: 5000, message: 'Hasta 5000 caracteres' } })}
-          error={errors.descripcion?.message}
-        />
-      </Bloque>
+      {!deImportacion && (
+        <Bloque titulo="Descripción">
+          <AreaDeTexto
+            etiqueta="Texto para el catálogo (opcional)"
+            ayuda="También la podés escribir con IA desde la ficha."
+            {...register('descripcion', { maxLength: { value: 5000, message: 'Hasta 5000 caracteres' } })}
+            error={errors.descripcion?.message}
+          />
+        </Bloque>
+      )}
 
       <Boton type="submit" className="w-full sm:w-auto" disabled={edicion && !isDirty} cargando={guardando}>
-        {edicion ? 'Guardar cambios' : 'Cargar vehículo'}
+        {edicion || deImportacion ? 'Guardar cambios' : 'Cargar vehículo'}
       </Boton>
     </form>
   )

@@ -397,6 +397,23 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Vehículo que ya no está:** "Este vehículo ya no está disponible" y el link al catálogo, sin decir si se vendió o nunca existió. Agencia pausada: aviso y su WhatsApp.
 - **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript. Y versiones chicas de las fotos: hoy la grilla baja las de 1920 px.
 
+## Importar el stock desde un Excel (24/12/2026)
+
+Idea de Nacho, fuera del documento de proyecto: una agencia que arranca ya tiene su stock en una planilla y no lo va a cargar a mano.
+
+- **Sin plantilla obligatoria:** la IA (Haiku) reconoce qué es cada columna y separa los textos mezclados ("Gol Trend 1.6 2015 gris"). `.xlsx` y CSV, hasta 5 MB y 500 vehículos. Se lee la hoja visible con más filas y se avisa cuáles no.
+- **Los números los lee el código, no la IA** (`app/planillas.py`): precio, costo, kilometraje, año y patente salen de la celda. Si el precio o la patente están dentro de un texto, la IA copia el pedazo y se controla que esté escrito en la fila. La moneda que no se puede saber queda por completar: un "$" del formato de Excel no cuenta.
+- **No se inventa:** combustible, transmisión, color o kilómetros que no están, faltan. La carrocería sí se completa cuando el modelo tiene una sola (es propia del modelo). Dos supuestos, los dos corregibles: sin dato de origen es "compra", y sin sucursal va a la elegida al subir.
+- **Borrador guardado en la base** (`importacion` e `importacion_fila`, con RLS): completar 100 autos puede llevar días. El archivo no se guarda. Los datos van en JSON porque pueden estar incompletos; las reglas se aplican al confirmar, con `VehiculoCrear`.
+- **De a 15 filas por pedido,** y el frontend pide la tanda que sigue: hay progreso, ningún pedido dura minutos y, si se corta, se retoma sin volver a pagar lo ya leído.
+- **Confirmar es una transacción** con la importación bloqueada: dos clics no cargan todo dos veces. Entran las filas listas y el resto espera.
+- **Entran "En preparación"** salvo que se elija "Disponible": publicados sin fotos quedan mal en el catálogo.
+- **Repetidos:** una patente que ya está en el stock o en otra fila no se carga. Sin patente no se puede saber: si marca, modelo, año y kilometraje coinciden, solo se avisa.
+- **Vendidos y totales quedan afuera** (también si "VENDIDO" está en las observaciones), a la vista y recuperables. Un señado se carga y se avisa que falta registrar la seña.
+- **Privacidad:** los valores de las columnas con título de datos personales (titular, teléfono, DNI) no se mandan a la IA, y ninguna columna sin uso se guarda. Los costos no van en el pedido que interpreta las filas. Las observaciones no se copian a la descripción, que es pública ("debe 2 patentes").
+- **Solo el dueño,** porque la planilla trae costos. **Un aviso por importación,** no uno por vehículo.
+- **Formulario del vehículo:** combustible, transmisión y moneda pueden arrancar vacíos. En una importación, el "nafta" por defecto pasaría por dato cierto.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, ScrollRestoration } from 'react-router'
 import { useAgencia, useCerrarSesion, useUsuario } from '../sesion/sesion'
 import { useResumenAvisos } from '../api/notificaciones'
 import { contador } from '../paginas/notificaciones/datosNotificaciones'
@@ -95,6 +95,9 @@ export function LayoutPanel() {
 
         <main className="min-w-0 flex-1 px-4 py-6 md:max-w-4xl md:px-10 md:py-8">
           <Outlet />
+          {/* Cada pantalla abre arriba y "atrás" vuelve a donde estaba. La revisión de un
+              Excel recuerda el lugar siempre: se entra y se sale de ella fila por fila. */}
+          <ScrollRestoration getKey={(l) => (l.pathname.startsWith('/panel/stock/importar/') ? l.pathname : l.key)} />
         </main>
       </div>
     </div>

@@ -16,6 +16,7 @@ from app.api import (
     equipo,
     fotos,
     ia,
+    importaciones,
     metricas,
     notificaciones,
     presupuestos,
@@ -48,6 +49,7 @@ app.include_router(agencia.router)
 app.include_router(vehiculos.router)
 app.include_router(fotos.router)
 app.include_router(ia.router)
+app.include_router(importaciones.router)
 app.include_router(clientes.router)
 app.include_router(presupuestos.router)
 app.include_router(textos.router)

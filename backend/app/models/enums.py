@@ -131,6 +131,13 @@ class TipoNotificacion(StrEnum):
     PERMUTA_PENDIENTE = "permuta_pendiente"
 
 
+class EstadoFilaImportacion(StrEnum):
+    PENDIENTE = "pendiente"  # leída del archivo, falta interpretarla
+    EN_REVISION = "en_revision"
+    DESCARTADA = "descartada"  # no se carga (un total, uno vendido o lo sacó el dueño)
+    IMPORTADA = "importada"
+
+
 class EstadoSena(StrEnum):
     VIGENTE = "vigente"
     APLICADA = "aplicada"
