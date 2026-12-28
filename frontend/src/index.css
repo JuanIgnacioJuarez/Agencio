@@ -15,6 +15,12 @@
   --color-error: #b42318;
   --color-error-fondo: #fdecea;
   --color-ok: #1f7a3d;
+  --animate-aparecer: aparecer 600ms ease-out;
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

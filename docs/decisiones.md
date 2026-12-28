@@ -387,6 +387,16 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Métricas:** cuatro períodos fijos (últimos 12 meses, este mes, mes pasado, este año) en vez de elegir fechas. Cada moneda por separado ("$ 1.500.000 + USD 2.000"), nunca sumadas. Barras de CSS por cantidad de ventas, sin librería de gráficos. Lo que deja un número corto se dice al lado (ventas sin ganancia calculada, vehículos sin costo, liquidaciones sin calcular).
 - **Inicio:** al dueño, cómo va el mes (vendidos, ganancia, stock y deuda con consignantes) y el link a métricas; a los dos, accesos rápidos y los últimos avisos sin leer. El vendedor no pide métricas (la API se las negaría).
 
+## Catálogo público, pantallas (bloque de producto, paso 10, parte 1)
+
+- **Organización:** la referencia que eligió Nacho es Cars & Bids: collage rotativo arriba, grilla abajo y ficha con collage y datos en tabla. De ahí sale solo la distribución; el estilo es el de Agencio (blanco y negro, bandera, filetes).
+- **Collage de arriba:** los últimos 5 vehículos con foto, cambia cada 6 segundos. Se frena con el mouse o el foco encima, tiene botón de pausa y arranca pausado si el sistema pide menos movimiento. Con un filtro puesto no se muestra: quien filtra quiere resultados. Elegir a mano los destacados queda para más adelante (hoy no hay campo).
+- **Alto fijo del collage:** es el mismo con 1, 3 o 9 fotos, para que la grilla no salte cuando cambia el vehículo.
+- **Filtros en la URL:** el link filtrado se puede mandar y volver de una ficha los mantiene. La moneda viaja solo junto con un precio: sola, escondería los vehículos publicados en la otra.
+- **WhatsApp con mensaje armado:** nombra el vehículo y lleva su link. En el celular, precio y botón van en una barra fija abajo. Si el teléfono no se puede convertir con seguridad, se muestra sin link.
+- **Vehículo que ya no está:** "Este vehículo ya no está disponible" y el link al catálogo, sin decir si se vendió o nunca existió. Agencia pausada: aviso y su WhatsApp.
+- **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript. Y versiones chicas de las fotos: hoy la grilla baja las de 1920 px.
+
 ## Hoja de ruta
 
 7. **Semana 1 aligerada:** las fotos en Cloudflare R2 pasan a la semana 2 (hechas en el paso 7). La semana 1 queda en: base multi-agencia con RLS, login propio, CRUD de vehículos y endpoint de descripciones con registro de tokens.

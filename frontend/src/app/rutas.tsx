@@ -26,6 +26,9 @@ import { FichaVenta } from '../paginas/ventas/FichaVenta'
 import { NuevaSena } from '../paginas/ventas/NuevaSena'
 import { NuevaVenta } from '../paginas/ventas/NuevaVenta'
 import { VentasYSenas } from '../paginas/ventas/VentasYSenas'
+import { Catalogo } from '../paginas/publico/Catalogo'
+import { FichaPublica } from '../paginas/publico/FichaPublica'
+import { LayoutPublico } from '../paginas/publico/LayoutPublico'
 import { Registro } from '../paginas/Registro'
 import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
 import { Ficha } from '../paginas/stock/Ficha'
@@ -95,8 +98,14 @@ export const rutas: RouteObject[] = [
       },
       // Panel público (paso 10).
       { path: '/p/:token', element: <Proximamente titulo="Presupuesto" /> },
-      { path: '/:slug', element: <Proximamente titulo="Catálogo" /> },
-      { path: '/:slug/:vehiculoId', element: <Proximamente titulo="Vehículo" /> },
+      {
+        path: '/:slug',
+        element: <LayoutPublico />,
+        children: [
+          { index: true, element: <Catalogo /> },
+          { path: ':vehiculoId', element: <FichaPublica /> },
+        ],
+      },
       { path: '*', element: <NoEncontrada /> },
     ],
   },

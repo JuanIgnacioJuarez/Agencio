@@ -6,9 +6,10 @@
  * el 0 y número sin el 15. Si no se puede armar con seguridad, devuelve null y la
  * pantalla muestra el teléfono sin link: mejor eso que abrir un chat con otra persona.
  */
-export function enlaceWhatsApp(telefono: string | null | undefined): string | null {
+export function enlaceWhatsApp(telefono: string | null | undefined, mensaje?: string): string | null {
   const numero = numeroWhatsApp(telefono)
-  return numero ? `https://wa.me/${numero}` : null
+  if (!numero) return null
+  return `https://wa.me/${numero}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`
 }
 
 export function numeroWhatsApp(telefono: string | null | undefined): string | null {
