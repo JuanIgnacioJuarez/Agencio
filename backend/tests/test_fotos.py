@@ -14,7 +14,7 @@ from app.imagenes import ANCHOS_CHICOS, LADO_MAXIMO, MAX_BYTES
 from app.main import app
 from tests.conftest import Cuenta, json_vehiculo
 
-POR_FOTO = 1 + len(ANCHOS_CHICOS)  # el original y sus versiones chicas
+POR_FOTO = 2 + len(ANCHOS_CHICOS)  # el original, sus versiones chicas y la vista previa
 
 
 class AlmacenMemoria:
@@ -110,6 +110,14 @@ def test_se_guardan_versiones_chicas(cliente, cuenta_a, vehiculo, almacen):
         chica = guardada(almacen, {"url": url.replace(".webp", f"-{ancho}.webp")})
         assert (chica.format, chica.size) == ("WEBP", (ancho, alto))
         assert not chica.getexif()  # sin la ubicación, igual que la grande
+
+
+def test_se_guarda_la_foto_de_la_vista_previa(cliente, cuenta_a, vehiculo, almacen):
+    # Vertical y chica: igual sale apaisada y con la medida que declara la página.
+    foto = subir(cliente, cuenta_a.headers, vehiculo, imagen(600, 800, exif=exif_de_celular()))
+    previa = guardada(almacen, {"url": foto.json()["url"].replace(".webp", "-previa.jpg")})
+    assert (previa.format, previa.size) == ("JPEG", (1200, 630))
+    assert not previa.getexif()
 
 
 def test_una_foto_angosta_tiene_igual_todas_sus_versiones(cliente, cuenta_a, vehiculo, almacen):

@@ -105,6 +105,20 @@ Documentación interactiva en `http://localhost:8000/docs` (botón **Authorize**
 - Los tests nunca usan R2: fuerzan `ALMACEN=local` y reemplazan el almacenamiento por uno en memoria.
 - Las rutas llevan ids aleatorios (`agencias/<id>/vehiculos/<id>/<id>.webp`): el bucket es de lectura pública, pero no se puede listar ni adivinar una foto.
 
+### Vista previa de los links
+
+Al compartir un link por WhatsApp aparecen la foto, el nombre y el precio. Esas etiquetas las pone la API en `/paginas/...` (`app/api/paginas.py`), sobre el `index.html` del sitio (`URL_SITIO`). En producción, el sitio estático tiene que derivarle las direcciones públicas. En Render van como reglas *Rewrite*, **en este orden** (falta probarlas al publicar, en la semana 8):
+
+| Source | Destination |
+|---|---|
+| `/ingresar`, `/registro`, `/cambiar-password`, `/panel`, `/panel/*` (una regla cada una) | `/index.html` |
+| `/p/:token` | `https://<api>/paginas/p/:token` |
+| `/:slug/:vehiculo` | `https://<api>/paginas/:slug/:vehiculo` |
+| `/:slug` | `https://<api>/paginas/:slug` |
+| `/*` | `/index.html` |
+
+En local, Vite no deriva nada. Para ver las etiquetas: `curl http://localhost:8000/paginas/<slug>`.
+
 ### IA (asistente Agencio)
 
 - Credenciales: `ant auth login` o una clave en `ANTHROPIC_API_KEY` del `backend/.env` (nunca en git). Sin credenciales, los endpoints de IA responden 503.
@@ -125,7 +139,7 @@ uv run python -m scripts.probar_asistente              # --conservar para dejar 
 uv run python -m scripts.probar_asistente --semana5    # stock con permuta y textos de la agencia
 uv run python -m scripts.probar_importacion            # interpreta un Excel desprolijo y cuenta los aciertos
 uv run python -m scripts.probar_importacion --archivo  # gratis: guarda ese Excel en backend/media/ para subirlo desde el panel
-uv run python -m scripts.generar_fotos_chicas          # una vez por base: versiones chicas de las fotos viejas
+uv run python -m scripts.generar_fotos_chicas          # una vez por base: versiones chicas y de vista previa de las fotos viejas
 ```
 
 #### Servidor MCP (de práctica)

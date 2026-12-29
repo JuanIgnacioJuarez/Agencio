@@ -395,7 +395,6 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Filtros en la URL:** el link filtrado se puede mandar y volver de una ficha los mantiene. La moneda viaja solo junto con un precio: sola, escondería los vehículos publicados en la otra.
 - **WhatsApp con mensaje armado:** nombra el vehículo y lleva su link. En el celular, precio y botón van en una barra fija abajo. Si el teléfono no se puede convertir con seguridad, se muestra sin link.
 - **Vehículo que ya no está:** "Este vehículo ya no está disponible" y el link al catálogo, sin decir si se vendió o nunca existió. Agencia pausada: aviso y su WhatsApp.
-- **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript.
 
 ## Página del presupuesto (bloque de producto, paso 10, parte 2)
 
@@ -413,6 +412,16 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **En el celular se declara un ancho menor al real:** una pantalla 3x pediría la de 1920 para una foto de 340 px, y la de 960 se ve igual.
 - **El panel es un archivo aparte** (`app/paginasPanel.ts`) que se baja al entrar: el comprador no lo descarga. Uno solo y no uno por pantalla, para que navegar dentro del panel no espere en cada paso.
 - **Fotos anteriores:** `scripts/generar_fotos_chicas.py`, una vez por base; saltea las que ya están.
+
+## Vista previa de los links (bloque de producto, paso 10, parte 4, 28/12/2026)
+
+- **Las etiquetas las arma la API:** WhatsApp lee las `og:` de la página sin ejecutar JavaScript. `app/api/paginas.py` toma el `index.html` publicado, le cambia el `<title>` por las etiquetas y lo devuelve. El sitio sigue siendo estático: solo deriva a la API las direcciones públicas (reglas en el README). Se descartó pasar el frontend a un servidor propio: es otro servicio para mantener solo por esto.
+- **Para todos igual, sin detectar a WhatsApp:** adivinar quién pide por su nombre falla con cada app nueva. El costo es que la primera carga del catálogo depende de la API, que igual hace falta para mostrarlo.
+- **Qué muestra:** el vehículo, nombre, precio y foto; el catálogo, la agencia y la foto del último ingreso que tenga. **El presupuesto, sin precio ni nombre del cliente** y con `noindex`: el link se reenvía y la vista previa la ve todo el chat.
+- **Mismos límites que lo público:** los datos salen de los endpoints de `publico`, con sus roles de solo lectura. Lo que carga la agencia va escapado. Si algo no existe, va la página común con 404 y el frontend muestra su aviso.
+- **Foto propia en JPG, 1200 × 630** (`abc-previa.jpg`), recortada al centro: es la medida que se recomienda para estas tarjetas y JPG lo lee cualquier app. Se guarda y se borra con las demás.
+- **El `index.html` se guarda un minuto en memoria:** si el sitio no contesta, sirve la última copia.
+- **Pendiente para la semana 8:** cargar las reglas en Render y probar con WhatsApp de verdad, que no puede entrar a `localhost`. WhatsApp puede recordar la vista previa de un link: un precio cambiado puede tardar en verse ahí.
 
 ## Importar el stock desde un Excel (24/12/2026)
 

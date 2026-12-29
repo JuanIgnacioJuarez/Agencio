@@ -19,6 +19,7 @@ from app.api import (
     importaciones,
     metricas,
     notificaciones,
+    paginas,
     presupuestos,
     publico,
     senas,
@@ -55,6 +56,7 @@ app.include_router(presupuestos.router)
 app.include_router(textos.router)
 app.include_router(asistente.router)
 app.include_router(publico.router)
+app.include_router(paginas.router)
 app.include_router(notificaciones.router)
 app.include_router(senas.router)
 app.include_router(consignaciones.router)
