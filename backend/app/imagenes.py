@@ -4,6 +4,8 @@ Nunca se guarda el archivo tal como llega:
 - Se abre con Pillow para comprobar que es una imagen de verdad (no importa la extensión
   ni el Content-Type que mande el navegador: los dos se pueden falsificar).
 - Se gira según la orientación de la cámara y se achica a un tamaño razonable.
+- Una foto se guarda además en dos anchos chicos: la grilla del catálogo no tiene por qué
+  bajar la de pantalla completa para mostrarla en una tarjeta.
 - Se vuelve a codificar como WebP sin metadatos. Las fotos de un celular traen EXIF con
   la ubicación GPS de donde se sacaron (por ejemplo, la casa de un consignante) y el
   modelo del teléfono: el catálogo es público y eso no puede quedar expuesto.
@@ -11,7 +13,7 @@ Nunca se guarda el archivo tal como llega:
 
 import io
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -19,6 +21,8 @@ FORMATOS_ACEPTADOS = {"JPEG", "PNG", "WEBP"}
 MAX_BYTES = 15 * 1024 * 1024  # una foto de celular pesa 2–8 MB
 MAX_PIXELES = 60_000_000  # 60 MP: más que eso no es una foto, es un intento de agotar memoria
 LADO_MAXIMO = 1920  # alcanza para verla en pantalla completa
+# Tarjetas y miniaturas; el frontend elige (`frontend/src/ui/fotos.ts`: son los mismos).
+ANCHOS_CHICOS = (480, 960)
 CALIDAD_WEBP = 82
 TIPO = "image/webp"
 
@@ -37,6 +41,22 @@ class Imagen:
     datos: bytes
     ancho: int
     alto: int
+    chicas: dict[int, bytes] = field(default_factory=dict)  # por ancho; un logo no tiene
+
+
+def _webp(imagen: Image.Image) -> bytes:
+    salida = io.BytesIO()
+    # Sin exif=...: el archivo nuevo no lleva ningún metadato del original.
+    imagen.save(salida, "WEBP", quality=CALIDAD_WEBP, method=4)
+    return salida.getvalue()
+
+
+def _achicar(imagen: Image.Image, ancho: int) -> bytes:
+    """Al ancho pedido. Una más angosta queda como está: el archivo existe siempre."""
+    if imagen.width <= ancho:
+        return _webp(imagen)
+    alto = max(1, round(imagen.height * ancho / imagen.width))
+    return _webp(imagen.resize((ancho, alto), Image.Resampling.LANCZOS))
 
 
 LADO_LOGO = 600  # en el PDF ocupa unos 3 cm, y en el panel menos
@@ -62,12 +82,14 @@ def preparar(datos: bytes, *, logo: bool = False) -> Imagen:
             imagen = imagen.convert("RGBA" if logo else "RGB")
             lado = LADO_LOGO if logo else LADO_MAXIMO
             imagen.thumbnail((lado, lado), Image.Resampling.LANCZOS)
-            salida = io.BytesIO()
-            # Sin exif=...: el archivo nuevo no lleva ningún metadato del original.
+            chicas = {}
             if logo:
+                salida = io.BytesIO()
                 imagen.save(salida, "PNG", optimize=True)
+                final = salida.getvalue()
             else:
-                imagen.save(salida, "WEBP", quality=CALIDAD_WEBP, method=4)
+                final = _webp(imagen)
+                chicas = {ancho: _achicar(imagen, ancho) for ancho in ANCHOS_CHICOS}
     except (
         UnidentifiedImageError,
         Image.DecompressionBombError,
@@ -75,4 +97,4 @@ def preparar(datos: bytes, *, logo: bool = False) -> Imagen:
         OSError,
     ) as error:
         raise ImagenInvalida("El archivo no es una imagen válida") from error
-    return Imagen(datos=salida.getvalue(), ancho=imagen.width, alto=imagen.height)
+    return Imagen(datos=final, ancho=imagen.width, alto=imagen.height, chicas=chicas)

@@ -395,7 +395,7 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Filtros en la URL:** el link filtrado se puede mandar y volver de una ficha los mantiene. La moneda viaja solo junto con un precio: sola, escondería los vehículos publicados en la otra.
 - **WhatsApp con mensaje armado:** nombra el vehículo y lleva su link. En el celular, precio y botón van en una barra fija abajo. Si el teléfono no se puede convertir con seguridad, se muestra sin link.
 - **Vehículo que ya no está:** "Este vehículo ya no está disponible" y el link al catálogo, sin decir si se vendió o nunca existió. Agencia pausada: aviso y su WhatsApp.
-- **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript. Y versiones chicas de las fotos: hoy la grilla baja las de 1920 px.
+- **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript.
 
 ## Página del presupuesto (bloque de producto, paso 10, parte 2)
 
@@ -405,6 +405,14 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Vencido, no disponible o pausado:** aviso, WhatsApp y link al catálogo (salvo pausado). No se dice si se rechazó, se vendió o lo señó otro.
 - **Fuera de los buscadores** (`noindex`): el link es privado y lleva el nombre del cliente.
 - **Sin botón de aceptar ni descarga del PDF:** aceptar lo registra la agencia, y el PDF lo manda el vendedor. Sumar cualquiera de los dos amplía lo que puede hacer alguien con el link.
+
+## Carga del catálogo (bloque de producto, paso 10, parte 3)
+
+- **Cada foto se guarda en tres anchos:** la original (hasta 1920 px), 960 y 480. El navegador elige con `srcset` según cuánto ocupa en la pantalla. Las tarjetas y miniaturas nunca bajan la original.
+- **Las chicas no están en la base:** su ruta sale de la original (`abc.webp` → `abc-480.webp`). Se generan al subir y se borran con ella (`app/archivos_foto.py`). Una foto más angosta que 480 tiene igual sus tres archivos, así la dirección siempre existe. Si una faltara, la pantalla usa la original.
+- **En el celular se declara un ancho menor al real:** una pantalla 3x pediría la de 1920 para una foto de 340 px, y la de 960 se ve igual.
+- **El panel es un archivo aparte** (`app/paginasPanel.ts`) que se baja al entrar: el comprador no lo descarga. Uno solo y no uno por pantalla, para que navegar dentro del panel no espere en cada paso.
+- **Fotos anteriores:** `scripts/generar_fotos_chicas.py`, una vez por base; saltea las que ya están.
 
 ## Importar el stock desde un Excel (24/12/2026)
 

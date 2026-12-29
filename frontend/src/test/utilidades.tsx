@@ -4,6 +4,8 @@ import { vi } from 'vitest'
 import { API_URL } from '../api/cliente'
 import { App } from '../app/App'
 import { rutas } from '../app/rutas'
+// El panel se baja al entrar; en los tests ya está, así ninguno depende de cuánto tarda.
+import '../app/paginasPanel'
 import { guardarToken } from '../sesion/token'
 
 type Respuesta = { status?: number; cuerpo?: unknown; headers?: Record<string, string> }

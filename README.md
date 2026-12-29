@@ -125,6 +125,7 @@ uv run python -m scripts.probar_asistente              # --conservar para dejar 
 uv run python -m scripts.probar_asistente --semana5    # stock con permuta y textos de la agencia
 uv run python -m scripts.probar_importacion            # interpreta un Excel desprolijo y cuenta los aciertos
 uv run python -m scripts.probar_importacion --archivo  # gratis: guarda ese Excel en backend/media/ para subirlo desde el panel
+uv run python -m scripts.generar_fotos_chicas          # una vez por base: versiones chicas de las fotos viejas
 ```
 
 #### Servidor MCP (de práctica)

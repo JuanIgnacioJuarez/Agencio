@@ -5,6 +5,7 @@ import type { AgenciaPublica, OrdenCatalogo, VehiculoEnCatalogo } from '../../ap
 import { CARROCERIAS, COMBUSTIBLES } from '../../api/vehiculos'
 import { Aviso } from '../../ui/Aviso'
 import { Bandera } from '../../ui/Bandera'
+import { FotoVehiculo } from '../../ui/FotoVehiculo'
 import { Boton } from '../../ui/Boton'
 import { Cargando } from '../../ui/Cargando'
 import { etiqueta, leerMonto, plata } from '../../ui/formato'
@@ -103,7 +104,7 @@ function Tarjeta({ slug, vehiculo: v, conSucursal }: { slug: string; vehiculo: V
   return (
     <Link to={`/${slug}/${v.id}`} className="group block">
       <div className="relative mb-3 flex aspect-[3/2] items-center justify-center overflow-hidden bg-linea">
-        {v.portada_url ? <img src={v.portada_url} alt="" loading="lazy" className="size-full object-cover" /> : <Bandera className="h-8 text-apagado" />}
+        {v.portada_url ? <FotoVehiculo url={v.portada_url} tamano="tarjeta" alt="" loading="lazy" className="size-full object-cover" /> : <Bandera className="h-8 text-apagado" />}
         <p className="absolute bottom-0 left-0 bg-tinta px-3 py-1.5 font-bold text-white">{plata(v.precio, v.moneda_precio)}</p>
       </div>
       <h3 className="font-bold group-hover:underline group-hover:underline-offset-4">{nombreVehiculo(v)}</h3>

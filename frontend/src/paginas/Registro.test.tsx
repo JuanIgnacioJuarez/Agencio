@@ -14,7 +14,7 @@ it.each([
 
 async function completar() {
   // Hay dos "Nombre": el de la agencia y el de la sucursal.
-  await userEvent.type(screen.getAllByLabelText('Nombre')[0], 'Autos Maipú')
+  await userEvent.type((await screen.findAllByLabelText('Nombre'))[0], 'Autos Maipú')
   await userEvent.type(screen.getByLabelText('Email de la agencia'), 'hola@autos-maipu.com')
   await userEvent.type(screen.getByLabelText('Dirección'), 'San Martín 1234')
   await userEvent.type(screen.getByLabelText('Tu nombre'), 'Nacho')

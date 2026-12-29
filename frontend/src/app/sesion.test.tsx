@@ -27,7 +27,7 @@ describe('sesión', () => {
   it('un email o contraseña incorrectos se muestran en el formulario', async () => {
     apiFalsa({ 'POST /auth/login': { status: 401, cuerpo: { detail: 'Email o contraseña incorrectos' } } })
     mostrar('/ingresar')
-    await userEvent.type(screen.getByLabelText('Email'), 'x@y.com')
+    await userEvent.type(await screen.findByLabelText('Email'), 'x@y.com')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'mala')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos')
@@ -46,7 +46,7 @@ describe('sesión', () => {
       'GET /agencia': { cuerpo: AGENCIA },
     })
     mostrar('/ingresar')
-    await userEvent.type(screen.getByLabelText('Email'), 'vendedor@autos-maipu.com')
+    await userEvent.type(await screen.findByLabelText('Email'), 'vendedor@autos-maipu.com')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave-inicial')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
     await screen.findByText(/Es tu primer ingreso/)

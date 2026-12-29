@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useVehiculoPublico } from '../../api/publico'
 import type { VehiculoEnCatalogo, VehiculoPublico } from '../../api/tipos'
 import { plata } from '../../ui/formato'
+import { precargar } from '../../ui/fotos'
 import { Collage } from './Collage'
 import { nombreVehiculo, resumen } from './datosPublico'
 
@@ -34,7 +35,7 @@ export function Destacados({ slug, vehiculos }: { slug: string; vehiculos: Vehic
   )
 
   useEffect(() => {
-    if (varios && urlSiguiente) new Image().src = urlSiguiente
+    if (varios && urlSiguiente) precargar(urlSiguiente, 'principal')
   }, [varios, urlSiguiente])
 
   useEffect(() => {

@@ -20,7 +20,8 @@ from sqlalchemy.exc import IntegrityError
 from app.almacenamiento import Almacen, get_almacen
 from app.api.deps import DB, UsuarioActual
 from app.api.vehiculos import obtener_vehiculo
-from app.imagenes import MAX_BYTES, TIPO, ImagenInvalida, preparar
+from app.archivos_foto import borrar_foto, guardar_foto
+from app.imagenes import MAX_BYTES, ImagenInvalida, preparar
 from app.models import FotoVehiculo, Vehiculo
 from app.schemas.foto import FotoSalida, OrdenFotos
 from app.schemas.vehiculo import ESTADOS_EDITABLES
@@ -117,18 +118,18 @@ def subir(
         alto=imagen.alto,
         tamano_bytes=len(imagen.datos),
     )
-    almacen.guardar(foto.ruta, imagen.datos, TIPO)
+    guardar_foto(almacen, foto.ruta, imagen)
     try:
         db.add(foto)
         db.commit()
     except IntegrityError as error:
         # Dos primeras fotos a la vez: las dos quisieron ser portada.
         db.rollback()
-        almacen.borrar(foto.ruta)
+        borrar_foto(almacen, foto.ruta)
         raise HTTPException(status.HTTP_409_CONFLICT, "Probá subir la foto de nuevo") from error
     except Exception:
         db.rollback()
-        almacen.borrar(foto.ruta)
+        borrar_foto(almacen, foto.ruta)
         raise
     return _salida(foto, almacen)
 
@@ -182,6 +183,6 @@ def borrar(
             restantes[0].es_portada = True
     db.commit()
     try:
-        almacen.borrar(ruta)
+        borrar_foto(almacen, ruta)
     except Exception:
         log.exception("No se pudo borrar el archivo %s; queda huérfano", ruta)

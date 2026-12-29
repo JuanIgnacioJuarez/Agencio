@@ -10,9 +10,11 @@ from PIL import Image
 
 from app.almacenamiento import AlmacenLocal, get_almacen
 from app.core.config import Settings
-from app.imagenes import LADO_MAXIMO, MAX_BYTES
+from app.imagenes import ANCHOS_CHICOS, LADO_MAXIMO, MAX_BYTES
 from app.main import app
 from tests.conftest import Cuenta, json_vehiculo
+
+POR_FOTO = 1 + len(ANCHOS_CHICOS)  # el original y sus versiones chicas
 
 
 class AlmacenMemoria:
@@ -99,6 +101,20 @@ def test_se_guarda_como_webp_achicada(cliente, cuenta_a, vehiculo, almacen):
     assert archivo.format == "WEBP"
     assert archivo.size == (LADO_MAXIMO, 1440)  # mantiene la proporción
     assert (foto["ancho"], foto["alto"]) == archivo.size
+
+
+def test_se_guardan_versiones_chicas(cliente, cuenta_a, vehiculo, almacen):
+    foto = subir(cliente, cuenta_a.headers, vehiculo, imagen(4000, 3000, exif=exif_de_celular()))
+    url = foto.json()["url"]
+    for ancho, alto in ((480, 360), (960, 720)):
+        chica = guardada(almacen, {"url": url.replace(".webp", f"-{ancho}.webp")})
+        assert (chica.format, chica.size) == ("WEBP", (ancho, alto))
+        assert not chica.getexif()  # sin la ubicación, igual que la grande
+
+
+def test_una_foto_angosta_tiene_igual_todas_sus_versiones(cliente, cuenta_a, vehiculo, almacen):
+    url = subir(cliente, cuenta_a.headers, vehiculo, imagen(400, 300)).json()["url"]
+    assert guardada(almacen, {"url": url.replace(".webp", "-960.webp")}).size == (400, 300)
 
 
 def test_se_borran_los_metadatos_y_la_ubicacion(cliente, cuenta_a, vehiculo, almacen):
@@ -195,7 +211,7 @@ def test_borrar_la_portada_pasa_la_portada_a_la_siguiente(cliente, cuenta_a, veh
 
     fotos = cliente.get(f"/vehiculos/{vehiculo}/fotos", headers=cuenta_a.headers).json()
     assert [(f["id"], f["es_portada"]) for f in fotos] == [(segunda["id"], True)]
-    assert len(almacen.archivos) == 1  # el archivo también se borró
+    assert len(almacen.archivos) == POR_FOTO  # los archivos también se borraron
 
 
 # --- Permisos y aislamiento ----------------------------------------------------------------
@@ -213,7 +229,7 @@ def test_otra_agencia_no_ve_ni_toca_las_fotos(cliente, cuenta_a, cuenta_b, vehic
     url = f"{base}/{foto['id']}"
     assert cliente.delete(url, headers=cuenta_b.headers).status_code == 404
     assert cliente.put(f"{url}/portada", headers=cuenta_b.headers).status_code == 404
-    assert len(almacen.archivos) == 1
+    assert len(almacen.archivos) == POR_FOTO
 
 
 def test_una_foto_de_otro_vehiculo_no_se_encuentra(cliente, cuenta_a, vehiculo):

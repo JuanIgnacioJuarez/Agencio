@@ -6,6 +6,7 @@ import { achicarFoto } from '../../ui/achicarFoto'
 import { Aviso } from '../../ui/Aviso'
 import { useAvisar } from '../../ui/avisos'
 import { Bandera } from '../../ui/Bandera'
+import { FotoVehiculo } from '../../ui/FotoVehiculo'
 import { Boton } from '../../ui/Boton'
 
 type Subida = { hechas: number; total: number }
@@ -65,9 +66,10 @@ export function Galeria({ id, editable }: { id: string; editable: boolean }) {
       ) : (
         <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
           {lista.map((f, i) => (
-            <img
+            <FotoVehiculo
               key={f.id}
-              src={f.url}
+              url={f.url}
+              tamano="tarjeta"
               alt={f.es_portada ? 'Foto de portada' : `Foto ${i + 1}`}
               loading={i === 0 ? 'eager' : 'lazy'}
               className="aspect-[4/3] w-[85%] shrink-0 snap-center bg-white object-cover sm:w-96"
@@ -158,7 +160,7 @@ function Ordenar({ id, fotos }: { id: string; fotos: Foto[] }) {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {fotos.map((f, i) => (
           <li key={f.id} className={`bg-white p-2 ${f.es_portada ? 'outline-4 outline-tinta' : ''}`}>
-            <img src={f.url} alt={`Foto ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
+            <FotoVehiculo url={f.url} tamano="tarjeta" alt={`Foto ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
             {f.es_portada && <p className="titulo mt-1 text-[0.6rem]">Portada</p>}
             {aBorrar === f.id ? (
               <div className="mt-2 space-y-2">

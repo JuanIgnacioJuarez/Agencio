@@ -32,6 +32,7 @@ from app.api.notificaciones import (
     resolver_aviso,
     resolver_costo_pendiente,
 )
+from app.archivos_foto import borrar_foto
 from app.db.texto import contiene
 from app.models import (
     CambioPrecio,
@@ -339,7 +340,7 @@ def borrar(
     # Primero la fila, después los archivos: lo peor es un archivo huérfano.
     for ruta in rutas:
         try:
-            almacen.borrar(ruta)
+            borrar_foto(almacen, ruta)
         except Exception:
             log.exception("No se pudo borrar el archivo %s; queda huérfano", ruta)
 

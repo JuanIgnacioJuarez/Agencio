@@ -6,6 +6,7 @@ import { useStock, type FiltrosStock } from '../../api/vehiculos'
 import { useUsuario } from '../../sesion/sesion'
 import { Aviso } from '../../ui/Aviso'
 import { Bandera } from '../../ui/Bandera'
+import { FotoVehiculo } from '../../ui/FotoVehiculo'
 import { Boton } from '../../ui/Boton'
 import { Cargando } from '../../ui/Cargando'
 import { Estado } from '../../ui/Estado'
@@ -167,7 +168,7 @@ function Fila({ vehiculo: v, sucursal }: { vehiculo: Vehiculo; sucursal?: string
     <Link to={`/panel/stock/${v.id}`} className="flex gap-3 border-t-4 border-tinta bg-white p-3 hover:bg-fondo">
       <div className="flex aspect-[4/3] w-28 shrink-0 items-center justify-center overflow-hidden bg-fondo sm:w-36">
         {v.portada_url ? (
-          <img src={v.portada_url} alt="" loading="lazy" className="size-full object-cover" />
+          <FotoVehiculo url={v.portada_url} tamano="miniatura" alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <Bandera className="h-5 text-linea" />
         )}

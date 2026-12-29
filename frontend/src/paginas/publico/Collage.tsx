@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Bandera } from '../../ui/Bandera'
+import { FotoVehiculo } from '../../ui/FotoVehiculo'
 
 type Props = {
   fotos: string[]
@@ -53,7 +54,7 @@ export function Collage({ fotos, alt, children, onAbrir }: Props) {
 }
 
 function Foto({ url, alt, principal = false, onAbrir, etiqueta }: { url: string; alt: string; principal?: boolean; onAbrir?: () => void; etiqueta: string }) {
-  const img = <img src={url} alt={alt} loading={principal ? 'eager' : 'lazy'} fetchPriority={principal ? 'high' : 'auto'} className="absolute inset-0 size-full object-cover" />
+  const img = <FotoVehiculo url={url} tamano={principal ? 'principal' : 'chica'} alt={alt} loading={principal ? 'eager' : 'lazy'} fetchPriority={principal ? 'high' : 'auto'} className="absolute inset-0 size-full object-cover" />
   if (!onAbrir) return img
   return (
     <button type="button" aria-label={etiqueta} onClick={onAbrir} className="absolute inset-0 cursor-zoom-in focus-visible:z-10 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white">

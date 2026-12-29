@@ -297,7 +297,7 @@ def test_el_dueno_borra_un_vehiculo_con_su_historial_y_fotos(
         json={"sucursal_destino_id": norte},
     )
     assert subir(cliente, cuenta_a.headers, auto["id"], imagen()).status_code == 201
-    assert len(almacen.archivos) == 1
+    assert len(almacen.archivos) == 3  # la foto y sus dos versiones chicas
 
     url = f"/vehiculos/{auto['id']}/definitivo"
     assert cliente.delete(url, headers=cuenta_a.headers).status_code == 204
