@@ -1,20 +1,30 @@
 import { useEffect } from 'react'
-import type { VehiculoEnCatalogo, VehiculoPublico } from '../../api/tipos'
+import type { DatosVehiculoPublico, TipoPago } from '../../api/tipos'
 import { etiqueta, km } from '../../ui/formato'
 
-type Vehiculo = VehiculoEnCatalogo | VehiculoPublico
+/** Lo que tienen en común el del catálogo, el de la ficha y el del presupuesto. */
+export type DatosVehiculo = DatosVehiculoPublico
 
-export function nombreVehiculo(v: Vehiculo): string {
+/** Los mismos nombres que el PDF del presupuesto. */
+export const NOMBRE_PAGO: Record<TipoPago, string> = {
+  contado: 'Contado',
+  transferencia: 'Transferencia',
+  financiado: 'Financiación',
+  permuta: 'Permuta',
+  sena: 'Seña entregada',
+}
+
+export function nombreVehiculo(v: DatosVehiculo): string {
   return `${v.marca} ${v.modelo} ${v.anio}`
 }
 
 /** El renglón de abajo del nombre: "Highline 1.6 · 98.000 km · Manual · Nafta". */
-export function resumen(v: Vehiculo): string {
+export function resumen(v: DatosVehiculo): string {
   return [v.version, km(v.kilometraje), etiqueta(v.transmision), etiqueta(v.combustible)].filter(Boolean).join(' · ')
 }
 
 /** La tabla de la ficha. Lo que no está cargado no aparece. */
-export function datosDeTabla(v: VehiculoPublico): [string, string][] {
+export function datosDeTabla(v: DatosVehiculo): [string, string][] {
   const filas: [string, string | null][] = [
     ['Marca', v.marca],
     ['Modelo', v.modelo],
@@ -31,7 +41,7 @@ export function datosDeTabla(v: VehiculoPublico): [string, string][] {
 }
 
 /** El mensaje con el que se abre WhatsApp: con el link, la agencia sabe de cuál se habla. */
-export function mensajeConsulta(v: Vehiculo, link: string): string {
+export function mensajeConsulta(v: DatosVehiculo, link: string): string {
   return `¡Hola! Vi el ${nombreVehiculo(v)} en su página y quiero consultar. ${link}`
 }
 

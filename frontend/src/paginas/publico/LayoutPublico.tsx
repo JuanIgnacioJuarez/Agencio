@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, Outlet, ScrollRestoration, useParams } from 'react-router'
 import { useAgenciaPublica } from '../../api/publico'
 import { ErrorApi } from '../../api/cliente'
@@ -26,6 +27,11 @@ export function LayoutPublico() {
     )
   }
   const a = agencia.data
+  return <MarcoPublico agencia={a}>{a.pausada ? <Pausada agencia={a} /> : <Outlet context={a} />}</MarcoPublico>
+}
+
+/** La banda con el nombre de la agencia (lleva al catálogo) y el pie. */
+export function MarcoPublico({ agencia: a, children }: { agencia: Pick<AgenciaPublica, 'nombre' | 'slug' | 'logo_url'>; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b-4 border-tinta">
@@ -33,7 +39,7 @@ export function LayoutPublico() {
           <Encabezado nombre={a.nombre} logoUrl={a.logo_url} />
         </Link>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 md:px-8 md:py-8">{a.pausada ? <Pausada agencia={a} /> : <Outlet context={a} />}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 md:px-8 md:py-8">{children}</main>
       <footer className="mt-12 border-t border-linea">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-apagado md:px-8">
           <p className="font-bold text-tinta">{a.nombre}</p>

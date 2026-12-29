@@ -1,4 +1,3 @@
-import { useState, type ReactNode } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
 import { ErrorApi } from '../../api/cliente'
 import { useVehiculoPublico } from '../../api/publico'
@@ -7,9 +6,8 @@ import { Aviso } from '../../ui/Aviso'
 import { Cargando } from '../../ui/Cargando'
 import { plata } from '../../ui/formato'
 import { enlaceWhatsApp } from '../../ui/whatsapp'
-import { Collage } from './Collage'
-import { datosDeTabla, mensajeConsulta, nombreVehiculo, resumen, useTituloPestana } from './datosPublico'
-import { GaleriaPublica } from './GaleriaPublica'
+import { mensajeConsulta, nombreVehiculo, resumen, useTituloPestana } from './datosPublico'
+import { BarraWhatsApp, DondeVerlo, Fotos, Seccion, TablaVehiculo } from './piezas'
 
 export function FichaPublica() {
   const agencia = useOutletContext<AgenciaPublica>()
@@ -36,7 +34,6 @@ export function FichaPublica() {
 }
 
 function Detalle({ v, slug }: { v: VehiculoPublico; slug: string }) {
-  const [foto, setFoto] = useState<number | null>(null)
   const nombre = nombreVehiculo(v)
   const whatsapp = enlaceWhatsApp(v.whatsapp, mensajeConsulta(v, `${window.location.origin}/${slug}/${v.id}`))
   const precio = plata(v.precio, v.moneda_precio)
@@ -49,41 +46,17 @@ function Detalle({ v, slug }: { v: VehiculoPublico; slug: string }) {
       <h1 className="titulo text-xl md:text-3xl">{nombre}</h1>
       <p className="mt-1 mb-4 text-apagado">{resumen(v)}</p>
 
-      <Collage fotos={v.fotos} alt={nombre} onAbrir={setFoto} />
-      {v.fotos.length > 1 && (
-        <button type="button" onClick={() => setFoto(0)} className="mt-2 min-h-11 text-sm underline underline-offset-4">
-          Ver las {v.fotos.length} fotos
-        </button>
-      )}
-      {foto !== null && <GaleriaPublica fotos={v.fotos} inicial={foto} nombre={nombre} onCerrar={() => setFoto(null)} />}
+      <Fotos fotos={v.fotos} nombre={nombre} />
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-10">
-          <dl className="border-t-4 border-tinta md:columns-2 md:gap-10">
-            {datosDeTabla(v).map(([dato, valor]) => (
-              <div key={dato} className="flex break-inside-avoid gap-4 border-b border-linea py-3">
-                <dt className="w-32 shrink-0 font-bold">{dato}</dt>
-                <dd className="min-w-0 break-words">{valor}</dd>
-              </div>
-            ))}
-          </dl>
+          <TablaVehiculo v={v} />
           {v.descripcion && (
             <Seccion titulo="Descripción">
               <p className="max-w-prose leading-relaxed break-words whitespace-pre-line">{v.descripcion}</p>
             </Seccion>
           )}
-          <Seccion titulo="Dónde verlo">
-            <p className="font-bold">{v.sucursal_nombre}</p>
-            <p>{v.sucursal_direccion}</p>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.sucursal_direccion)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-            >
-              Abrir en el mapa
-            </a>
-          </Seccion>
+          <DondeVerlo nombre={v.sucursal_nombre} direccion={v.sucursal_direccion} />
         </div>
 
         {/* En el celular, el precio y el botón van en la barra fija de abajo. Sin WhatsApp no hay barra. */}
@@ -100,23 +73,7 @@ function Detalle({ v, slug }: { v: VehiculoPublico; slug: string }) {
         </aside>
       </div>
 
-      {whatsapp && (
-        <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t-2 border-tinta bg-white px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <p className="shrink-0 font-bold">{precio}</p>
-          <a href={whatsapp} target="_blank" rel="noreferrer" className="titulo flex min-h-12 flex-1 items-center justify-center bg-tinta px-3 text-xs text-white">
-            WhatsApp
-          </a>
-        </div>
-      )}
+      {whatsapp && <BarraWhatsApp precio={precio} enlace={whatsapp} />}
     </article>
-  )
-}
-
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="titulo mb-3 border-b border-tinta pb-1 text-xs">{titulo}</h2>
-      {children}
-    </section>
   )
 }

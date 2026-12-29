@@ -21,7 +21,6 @@ import { NuevaConsignacion } from '../paginas/consignaciones/NuevaConsignacion'
 import { FichaPresupuesto } from '../paginas/presupuestos/FichaPresupuesto'
 import { NuevoPresupuesto } from '../paginas/presupuestos/NuevoPresupuesto'
 import { Presupuestos } from '../paginas/presupuestos/Presupuestos'
-import { Proximamente } from '../paginas/Proximamente'
 import { FichaVenta } from '../paginas/ventas/FichaVenta'
 import { NuevaSena } from '../paginas/ventas/NuevaSena'
 import { NuevaVenta } from '../paginas/ventas/NuevaVenta'
@@ -32,6 +31,7 @@ import { EditarFila } from '../paginas/stock/importar/EditarFila'
 import { ImportarStock } from '../paginas/stock/importar/ImportarStock'
 import { RevisarImportacion } from '../paginas/stock/importar/RevisarImportacion'
 import { LayoutPublico } from '../paginas/publico/LayoutPublico'
+import { PresupuestoPublico } from '../paginas/publico/PresupuestoPublico'
 import { Registro } from '../paginas/Registro'
 import { EditarVehiculo } from '../paginas/stock/EditarVehiculo'
 import { Ficha } from '../paginas/stock/Ficha'
@@ -103,7 +103,7 @@ export const rutas: RouteObject[] = [
         ],
       },
       // Panel público (paso 10).
-      { path: '/p/:token', element: <Proximamente titulo="Presupuesto" /> },
+      { path: '/p/:token', element: <PresupuestoPublico /> },
       {
         path: '/:slug',
         element: <LayoutPublico />,

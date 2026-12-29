@@ -1,7 +1,7 @@
 /** El catálogo que ve un comprador, sin sesión. La API solo da vehículos disponibles y datos públicos. */
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from './cliente'
-import type { AgenciaPublica, Catalogo, VehiculoPublico } from './tipos'
+import type { AgenciaPublica, Catalogo, PresupuestoPublico, VehiculoPublico } from './tipos'
 
 export const POR_PAGINA = 24
 /** De los más nuevos, cuántos se miran para encontrar los que tienen foto. */
@@ -56,5 +56,13 @@ export function useVehiculoPublico(slug: string, id: string, activo = true) {
     enabled: activo,
     queryKey: ['publico', slug, 'vehiculo', id],
     queryFn: ({ signal }) => api<VehiculoPublico>(`${base(slug)}/vehiculos/${encodeURIComponent(id)}`, { senal: signal }),
+  })
+}
+
+/** El presupuesto que se comparte por link: el token es la única llave. */
+export function usePresupuestoPublico(token: string) {
+  return useQuery({
+    queryKey: ['publico', 'presupuesto', token],
+    queryFn: ({ signal }) => api<PresupuestoPublico>(`/publico/presupuestos/${encodeURIComponent(token)}`, { senal: signal }),
   })
 }

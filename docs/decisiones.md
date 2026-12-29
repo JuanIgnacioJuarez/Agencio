@@ -397,6 +397,15 @@ El plan del paso 9 está en `docs/plan-paso-9.md` (confirmado por Nacho, con sus
 - **Vehículo que ya no está:** "Este vehículo ya no está disponible" y el link al catálogo, sin decir si se vendió o nunca existió. Agencia pausada: aviso y su WhatsApp.
 - **Pendiente:** vista previa del link en WhatsApp (foto y nombre): necesita que el servidor arme las etiquetas, porque WhatsApp no ejecuta JavaScript. Y versiones chicas de las fotos: hoy la grilla baja las de 1920 px.
 
+## Página del presupuesto (bloque de producto, paso 10, parte 2)
+
+- **Organización:** la de la ficha del catálogo (elegido por Nacho), con las mismas piezas (`paginas/publico/piezas.tsx`). Arriba, "Presupuesto para" y el nombre de pila; el precio, la seña, el saldo y el vencimiento van en un recuadro que en el celular queda antes que todo lo demás.
+- **Forma de pago con los nombres del PDF:** el cliente puede tener los dos y tienen que decir lo mismo. Sin forma de pago cargada no se muestra la sección.
+- **WhatsApp con el link del presupuesto** en el mensaje, para que la agencia sepa de cuál se habla. En el celular, la barra fija muestra el saldo si hay seña.
+- **Vencido, no disponible o pausado:** aviso, WhatsApp y link al catálogo (salvo pausado). No se dice si se rechazó, se vendió o lo señó otro.
+- **Fuera de los buscadores** (`noindex`): el link es privado y lleva el nombre del cliente.
+- **Sin botón de aceptar ni descarga del PDF:** aceptar lo registra la agencia, y el PDF lo manda el vendedor. Sumar cualquiera de los dos amplía lo que puede hacer alguien con el link.
+
 ## Importar el stock desde un Excel (24/12/2026)
 
 Idea de Nacho, fuera del documento de proyecto: una agencia que arranca ya tiene su stock en una planilla y no lo va a cargar a mano.
